@@ -1,3 +1,36 @@
 # Read-only source projects (imported with git archive, see docs/PROCEDENCIA.md)
 /devops-grupo-3/
 /team-f-sq-2026/
+
+# Real environment files hold secrets; only .env.example is versioned
+.env
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Terraform: state and plans hold secrets in plain text
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+terraform.tfstate.d/
+*.tfplan
+tfplan
+tfplan.json
+crash.log
+crash.*.log
+*.secret.tfvars
+*.auto.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# GameDay CPU snapshots and database backups (data and password hashes)
+platform/gameday/.cpus-*.json
+platform/backups/
+*.dump

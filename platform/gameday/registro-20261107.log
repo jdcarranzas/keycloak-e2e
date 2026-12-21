@@ -1,0 +1,8 @@
+2026-11-07 07:33:16  [-] Carga nominal iniciada con k6 (~5 req/s durante 4h)
+2026-11-07 08:50:55  [saturacion] INYECCIÓN: CPU de las réplicas limitada a 0.15 núcleos (keycloak-prod-keycloak-2, keycloak-prod-keycloak-1)
+2026-11-07 08:50:56  [saturacion] Pico de carga iniciado: 60 iteraciones/s en 20 s, durante 6m
+2026-11-07 08:52:34  [replica] INYECCIÓN: terminación abrupta de la réplica keycloak-2 (docker kill)
+2026-11-07 08:58:58  [saturacion] MITIGACIÓN: CPU de las réplicas restaurada al valor de Terraform
+2026-11-07 08:59:24  [replica] MITIGACIÓN: se inicia la réplica keycloak-2
+2026-11-07 08:59:34  [replica] keycloak-2 de nuevo UP en HAProxy
+2026-11-07 09:22:57  [-] Carga detenida (gameday-k6)

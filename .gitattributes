@@ -1,0 +1,17 @@
+# LF everywhere: files run inside Linux containers
+* text=auto eol=lf
+
+# Windows-only scripts keep LF too (pwsh handles it); binaries are never normalized
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.jar binary
+*.pptx binary
+*.docx binary
+*.xlsx binary
+*.mp4 binary
