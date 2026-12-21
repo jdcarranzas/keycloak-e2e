@@ -1,0 +1,73 @@
+# keycloak-e2e
+
+An identity platform built on Keycloak, end to end: **one image** is built, verified at four levels (component, integration,
+system and quality attributes), deployed with Terraform, and operated with SLOs and a GameDay.
+
+```mermaid
+flowchart LR
+  V[versions.env<br/>version + digest] --> I[platform/image<br/>optimized Keycloak image]
+  I --> C[verification/component<br/>SQL · JUnit · vitest · mutation]
+  I --> N[verification/integration<br/>Testcontainers · contracts]
+  I --> S[verification/system<br/>black-box API and UI]
+  I --> Q[verification/quality<br/>QS-1 … QS-6]
+  I --> T[platform/terraform<br/>HAProxy · 2 replicas · PostgreSQL]
+  T --> O[platform/observability<br/>Prometheus · Loki · Grafana · SLO alerts]
+  O --> G[platform/gameday<br/>fault injection · runbooks]
+```
+
+## What it is
+
+| Folder | Contents |
+|---|---|
+| `platform/` | Image, Terraform (network, database, Keycloak replicas, load balancer), OPA policies, observability stack, deployment scripts, runbooks, Pre-Mortem and GameDay logs |
+| `verification/` | Test suites at four levels, with their requirements, design notes and evidence summaries |
+| `scripts/` | `fetch-keycloak.sh` (Keycloak sources on demand) and repository checks |
+| `docs/` | Provenance of every imported file, user stories, ADRs |
+
+## Why
+
+The platform and its verification started as two separate course projects that tested **different builds** of Keycloak: the
+platform deployed the official `26.8.0` image, while the test suites ran against a `999.0.0-SNAPSHOT` compiled from source.
+This repository joins them so that what is tested is what is deployed, with one source of versions and one CI.
+
+## How to run
+
+Requirements: Docker, Terraform, `just`, Git Bash or Linux, PowerShell 7 for the operation scripts.
+
+```bash
+# Platform, quick local stack (from platform/)
+cp .env.example .env            # then set the passwords
+docker compose up -d --build
+
+# Verification suites that compile or patch Keycloak need its sources first
+scripts/fetch-keycloak.sh d22c7c587818ecf3517c349e9efa199b24623bbe .
+```
+
+Deployment with Terraform and day-2 operation: `platform/deploy/DESPLIEGUE.md` and `platform/deploy/OPERACION.md`
+(Spanish).
+
+## How it's tested
+
+| Level | Where | What |
+|---|---|---|
+| Infrastructure | `platform/terraform/policy/` | 12 OPA policies with 12 unit tests (`conftest verify`) |
+| Alerts | `platform/observability/prometheus/tests/` | 10 SLO alerts with `promtool test rules` |
+| Component (D1) | `verification/component/` | SQL, JUnit and vitest tests on the Organizations feature, mutation testing |
+| Integration (D2) | `verification/integration/` | Keycloak with PostgreSQL, SMTP and an external IdP; consumer-driven contract for the admin API |
+| System (D3) | `verification/system/` | Black-box API and UI scenarios, fault experiments, exploratory session |
+| Quality (D4) | `verification/quality/` | Performance, scalability, security, deployability, integrability and modifiability scenarios |
+
+The figures in `verification/` were measured on the `999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical: they are not
+figures of the deployed image.
+
+## Project status
+
+Consolidation in progress (batch 01: one repo, one version, one CI). Next: run the four levels against the deployed image
+(batch 02), then the full deploy–verify–break–recover cycle (batch 03).
+
+**My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
+verification files, by first version of each file. The performance, scalability and security scenarios (QS-1 to QS-3) were done
+by teammates. Their names are not published here.
+
+**License.** There is no license file yet: the work was written in a team, and I cannot license my teammates' code without their
+agreement. Material derived from Keycloak keeps its Apache-2.0 terms (see `NOTICE`).

@@ -1,0 +1,19 @@
+keycloak-e2e
+
+This repository contains material derived from Keycloak (https://github.com/keycloak/keycloak),
+Copyright Red Hat, Inc. and/or its affiliates and other contributors, licensed under the
+Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+Derived material:
+- verification/component/patches/keycloak-tests.patch: tests and build changes applied on top of
+  Keycloak sources at a fixed commit (see docs/PROCEDENCIA.md).
+- verification/component/tests/java/: copies of those tests, in Keycloak's package layout.
+- verification/quality/experiments/qs-6/*/cambio.patch: experimental changes to Keycloak sources.
+- Mutation and fault-injection scripts under verification/component/ that quote Keycloak source lines.
+- platform/image/Dockerfile and the verification images are built from the official Keycloak images.
+
+Keycloak's own source code is not distributed here: scripts/fetch-keycloak.sh downloads it from the
+upstream repository when a suite needs it.
+
+The files above keep the Apache License 2.0 terms of the code they modify. The rest of this repository
+has no license grant yet (see README.md, "Project status").
