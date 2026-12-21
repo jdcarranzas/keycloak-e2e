@@ -1,0 +1,1835 @@
+diff --git a/js/apps/admin-ui/package.json b/js/apps/admin-ui/package.json
+index 296344f2..f4c0f983 100644
+--- a/js/apps/admin-ui/package.json
++++ b/js/apps/admin-ui/package.json
+@@ -124,6 +124,7 @@
+     "@types/react": "^18.3.18",
+     "@types/react-dom": "^18.3.5",
+     "@vitejs/plugin-react-swc": "^4.2.2",
++    "@vitest/coverage-v8": "4.1.11",
+     "cross-env": "^10.1.0",
+     "jsdom": "^27.4.0",
+     "lightningcss": "^1.30.2",
+diff --git a/js/apps/admin-ui/src/organizations/DetailOrganization.test.tsx b/js/apps/admin-ui/src/organizations/DetailOrganization.test.tsx
+new file mode 100644
+index 00000000..42d833e5
+--- /dev/null
++++ b/js/apps/admin-ui/src/organizations/DetailOrganization.test.tsx
+@@ -0,0 +1,315 @@
++/**
++ * @vitest-environment jsdom
++ *
++ * REQ-05 · Componente de UI: DetailOrganization (Equipo F, SQ 2026-II).
++ *
++ * Unidad: DetailOrganization con su cabecera (DetailOrganizationHeader), OrganizationForm,
++ * RoutableTabs y los componentes compartidos reales (useFetch, FormSubmitButton, TextControl,
++ * ErrorBoundary). El DOM es jsdom.
++ *
++ * Dobles (cada uno con la suposición que hace sobre la dependencia real):
++ *  - Cliente admin, inyectado por AdminClientContext (el mismo contexto que usa la app):
++ *    organizations.findOne / updateById son vi.fn. Suposición: findOne resuelve la org o
++ *    undefined si no existe; updateById resuelve o rechaza.
++ *  - useAlerts (mock parcial de @keycloak/keycloak-ui-shared): addAlert / addError espiables.
++ *    useEnvironment se reemplaza (solo lo usa ErrorRenderer para el botón de logout).
++ *    Todo lo demás del paquete es real.
++ *  - RealmContext, AccessContext, ServerInfoContext: valores fijos por caso (realm, si los
++ *    eventos de admin están habilitados, permisos concedidos, sin pestañas dinámicas).
++ *  - react-i18next: t devuelve la clave, para que el oráculo sea estable.
++ *  - Router: MemoryRouter real con la ruta de edición real (/:realm/organizations/:id/:tab/*).
++ *  - Hijos pesados (DomainsTab, IdentityProviders, MembersSection, GroupsSection, AdminEvents):
++ *    stubs que solo renderizan un marcador, porque no son la unidad.
++ * Oráculo: consultas por rol, etiqueta o texto (Testing Library) y argumentos de las llamadas.
++ */
++import "@testing-library/jest-dom/vitest";
++import {
++  ErrorBoundaryFallback,
++  ErrorBoundaryProvider,
++  Help,
++} from "@keycloak/keycloak-ui-shared";
++import {
++  cleanup,
++  fireEvent,
++  render,
++  screen,
++  waitFor,
++} from "@testing-library/react";
++import { MemoryRouter, Route, Routes } from "react-router-dom";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { AdminClientContext } from "../admin-client";
++import { ErrorRenderer } from "../components/error/ErrorRenderer";
++import { AccessContext } from "../context/access/Access";
++import { RealmContext } from "../context/realm-context/RealmContext";
++import { ServerInfoContext } from "../context/server-info/ServerInfoProvider";
++import DetailOrganization from "./DetailOrganization";
++
++const alerts = vi.hoisted(() => ({ addAlert: vi.fn(), addError: vi.fn() }));
++
++vi.mock("@keycloak/keycloak-ui-shared", async (importOriginal) => ({
++  ...(await importOriginal<typeof import("@keycloak/keycloak-ui-shared")>()),
++  useAlerts: () => alerts,
++  useEnvironment: () => ({ keycloak: { logout: vi.fn() } }),
++}));
++
++vi.mock("react-i18next", async (importOriginal) => ({
++  ...(await importOriginal<typeof import("react-i18next")>()),
++  useTranslation: () => ({
++    t: (key: string) => key,
++    i18n: { language: "en", changeLanguage: vi.fn(), exists: () => false },
++  }),
++}));
++
++vi.mock("./DomainsTab", () => ({ DomainsTab: () => <div>stub-DomainsTab</div> }));
++vi.mock("./IdentityProviders", () => ({
++  IdentityProviders: () => <div>stub-IdentityProviders</div>,
++}));
++vi.mock("./MembersSection", () => ({
++  MembersSection: () => <div>stub-MembersSection</div>,
++}));
++vi.mock("../groups/GroupsSection", () => ({
++  default: () => <div>stub-GroupsSection</div>,
++}));
++vi.mock("../events/AdminEvents", () => ({
++  AdminEvents: () => <div>stub-AdminEvents</div>,
++}));
++
++const ORG_ID = "org-42";
++const ROUTE = `/acme-realm/organizations/${ORG_ID}/settings`;
++
++const LOADED_ORG = {
++  id: ORG_ID,
++  name: "Acme",
++  alias: "acme",
++  enabled: true,
++  description: "Org de prueba",
++  redirectUrl: "https://acme.example/home",
++  domains: [{ name: "acme.com", verified: true }],
++  attributes: { dept: ["eng"] },
++};
++
++type Setup = {
++  findOne?: ReturnType<typeof vi.fn>;
++  updateById?: ReturnType<typeof vi.fn>;
++  adminEventsEnabled?: boolean;
++  granted?: string[];
++};
++
++function renderDetail({
++  findOne = vi.fn().mockResolvedValue(structuredClone(LOADED_ORG)),
++  updateById = vi.fn().mockResolvedValue(undefined),
++  adminEventsEnabled = true,
++  granted = ["view-events"],
++}: Setup = {}) {
++  const adminClient = { organizations: { findOne, updateById } };
++  const hasAccess = vi.fn((...types: string[]) =>
++    types.every((type) => type === "anyone" || granted.includes(type)),
++  );
++  render(
++    <MemoryRouter initialEntries={[ROUTE]}>
++      <ErrorBoundaryProvider>
++        <ErrorBoundaryFallback fallback={ErrorRenderer}>
++          <Help>
++            <AdminClientContext.Provider value={{ adminClient } as any}>
++              <ServerInfoContext.Provider
++                value={{ componentTypes: {}, features: [] } as any}
++              >
++                <RealmContext.Provider
++                  value={
++                    {
++                      realm: "acme-realm",
++                      realmRepresentation: { adminEventsEnabled },
++                      refresh: vi.fn(),
++                    } as any
++                  }
++                >
++                  <AccessContext.Provider
++                    value={{ hasAccess, hasSomeAccess: hasAccess } as any}
++                  >
++                    <Routes>
++                      <Route
++                        path="/:realm/organizations/:id/:tab/*"
++                        element={<DetailOrganization />}
++                      />
++                    </Routes>
++                  </AccessContext.Provider>
++                </RealmContext.Provider>
++              </ServerInfoContext.Provider>
++            </AdminClientContext.Provider>
++          </Help>
++        </ErrorBoundaryFallback>
++      </ErrorBoundaryProvider>
++    </MemoryRouter>,
++  );
++  return { findOne, updateById, hasAccess };
++}
++
++const nameField = () => screen.getByRole("textbox", { name: /^name/ });
++const descriptionField = () =>
++  screen.getByRole("textbox", { name: /^description/ });
++
++/** Espera a que el formulario muestre la org cargada. */
++const loaded = () => waitFor(() => expect(nameField()).toHaveValue("Acme"));
++
++const tabNames = () =>
++  screen.getAllByRole("tab").map((tab) => tab.textContent?.trim());
++
++describe("DetailOrganization", () => {
++  afterEach(() => {
++    cleanup();
++    vi.clearAllMocks();
++  });
++
++  it("EP-6.1 la org carga: findOne con el id de la ruta y el formulario muestra sus datos", async () => {
++    const { findOne } = renderDetail();
++
++    await loaded();
++    expect(findOne).toHaveBeenCalledTimes(1);
++    expect(findOne).toHaveBeenCalledWith({ id: ORG_ID });
++    expect(screen.getByRole("textbox", { name: /^alias/ })).toHaveValue("acme");
++    expect(descriptionField()).toHaveValue("Org de prueba");
++    expect(screen.getByRole("heading", { name: "Acme" })).toBeInTheDocument();
++  });
++
++  it("EX-6.1 la org no existe: el usuario ve el error 'notFound' en lugar del formulario", async () => {
++    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
++    const { updateById } = renderDetail({
++      findOne: vi.fn().mockResolvedValue(undefined),
++    });
++
++    expect(await screen.findByText("notFound")).toBeInTheDocument();
++    expect(screen.queryByRole("textbox", { name: /^name/ })).toBeNull();
++    expect(screen.getByRole("button", { name: "reload" })).toBeInTheDocument();
++    expect(updateById).not.toHaveBeenCalled();
++    consoleError.mockRestore();
++  });
++
++  it("EP-6.2 guardar con éxito: updateById una vez con el id y la org convertida, y alerta de éxito", async () => {
++    const { updateById } = renderDetail();
++    await loaded();
++
++    fireEvent.change(descriptionField(), {
++      target: { value: "Nueva descripción" },
++    });
++    fireEvent.click(screen.getByRole("button", { name: "save" }));
++
++    await waitFor(() => expect(updateById).toHaveBeenCalledTimes(1));
++    expect(updateById).toHaveBeenCalledWith(
++      { id: ORG_ID },
++      {
++        ...LOADED_ORG,
++        description: "Nueva descripción",
++        domains: [{ name: "acme.com", verified: true }],
++        attributes: { dept: ["eng"] },
++      },
++    );
++    await waitFor(() =>
++      expect(alerts.addAlert).toHaveBeenCalledWith("organizationSaveSuccess"),
++    );
++    expect(alerts.addError).not.toHaveBeenCalled();
++  });
++
++  it("EX-6.2 guardar falla: addError('organizationSaveError', error) y ninguna alerta de éxito", async () => {
++    const failure = new Error("HTTP 409");
++    const { updateById } = renderDetail({
++      updateById: vi.fn().mockRejectedValue(failure),
++    });
++    await loaded();
++
++    fireEvent.change(descriptionField(), { target: { value: "Otra" } });
++    fireEvent.click(screen.getByRole("button", { name: "save" }));
++
++    await waitFor(() =>
++      expect(alerts.addError).toHaveBeenCalledWith(
++        "organizationSaveError",
++        failure,
++      ),
++    );
++    expect(updateById).toHaveBeenCalledTimes(1);
++    expect(alerts.addAlert).not.toHaveBeenCalled();
++  });
++
++  it("ST-6.1 reset tras editar: el formulario vuelve a los valores cargados (editado -> original)", async () => {
++    renderDetail();
++    await loaded();
++
++    fireEvent.change(nameField(), { target: { value: "Acme editada" } });
++    fireEvent.change(descriptionField(), { target: { value: "cambiada" } });
++    expect(nameField()).toHaveValue("Acme editada");
++    expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
++
++    fireEvent.click(screen.getByRole("button", { name: "reset" }));
++
++    await waitFor(() => expect(nameField()).toHaveValue("Acme"));
++    expect(descriptionField()).toHaveValue("Org de prueba");
++    expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
++  });
++
++  it("ST-6.2 recién cargado (sin cambios): el botón save está deshabilitado y no se puede guardar", async () => {
++    const { updateById } = renderDetail();
++    await loaded();
++
++    const save = screen.getByRole("button", { name: "save" });
++    expect(save).toBeDisabled();
++    fireEvent.click(save);
++    expect(updateById).not.toHaveBeenCalled();
++  });
++
++  it("ST-6.3 deshabilitar desde la cabecera y confirmar: guarda la org con enabled=false (habilitada -> deshabilitada)", async () => {
++    const { updateById } = renderDetail();
++    await loaded();
++
++    const toggle = screen.getByRole("checkbox", { name: "enabled" });
++    expect(toggle).toBeChecked();
++    fireEvent.click(toggle);
++    fireEvent.click(await screen.findByRole("button", { name: "disable" }));
++
++    await waitFor(() => expect(updateById).toHaveBeenCalledTimes(1));
++    expect(updateById).toHaveBeenCalledWith(
++      { id: ORG_ID },
++      expect.objectContaining({ id: ORG_ID, name: "Acme", enabled: false }),
++    );
++    await waitFor(() =>
++      expect(alerts.addAlert).toHaveBeenCalledWith("organizationSaveSuccess"),
++    );
++  });
++
++  it("ST-6.4 deshabilitar desde la cabecera y cancelar: no se guarda y la org sigue habilitada", async () => {
++    const { updateById } = renderDetail();
++    await loaded();
++
++    fireEvent.click(screen.getByRole("checkbox", { name: "enabled" }));
++    fireEvent.click(await screen.findByRole("button", { name: "cancel" }));
++
++    await waitFor(() =>
++      expect(screen.queryByRole("button", { name: "disable" })).toBeNull(),
++    );
++    expect(updateById).not.toHaveBeenCalled();
++    expect(screen.getByRole("checkbox", { name: "enabled" })).toBeChecked();
++  });
++
++  // Tabla de decisión: la pestaña de eventos se muestra solo si
++  // realmRepresentation.adminEventsEnabled && hasAccess("view-events"). Las demás, siempre.
++  const ALWAYS = [
++    "settings",
++    "domains",
++    "attributes",
++    "members",
++    "groups",
++    "identityProviders",
++  ];
++  it.each([
++    ["DT-6.1", true, ["view-events"], [...ALWAYS, "adminEvents"]],
++    ["DT-6.2", true, [], ALWAYS],
++    ["DT-6.3", false, ["view-events"], ALWAYS],
++    ["DT-6.4", false, [], ALWAYS],
++  ])(
++    "%s eventos de admin habilitados=%s y permisos=%j: pestañas visibles %j",
++    async (_id, adminEventsEnabled, granted, expectedTabs) => {
++      renderDetail({ adminEventsEnabled, granted });
++      await loaded();
++
++      expect(tabNames()).toEqual(expectedTabs);
++    },
++  );
++});
+diff --git a/js/pnpm-lock.yaml b/js/pnpm-lock.yaml
+index d3580984..a88d928c 100644
+--- a/js/pnpm-lock.yaml
++++ b/js/pnpm-lock.yaml
+@@ -263,6 +263,9 @@ importers:
+       '@vitejs/plugin-react-swc':
+         specifier: ^4.2.2
+         version: 4.2.2(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
++      '@vitest/coverage-v8':
++        specifier: 4.1.11
++        version: 4.1.11(vitest@4.1.11)
+       cross-env:
+         specifier: ^10.1.0
+         version: 10.1.0
+@@ -292,7 +295,7 @@ importers:
+         version: 4.5.4(@types/node@26.5.0)(rollup@4.62.0)(typescript@5.9.3)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
+       vitest:
+         specifier: ^4.1.11
+-        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
++        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
+ 
+   apps/create-keycloak-theme:
+     dependencies:
+@@ -462,7 +465,7 @@ importers:
+         version: 2.2.2(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
+       vitest:
+         specifier: ^4.1.11
+-        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
++        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
+ 
+   themes-vendor:
+     dependencies:
+@@ -673,10 +676,18 @@ packages:
+     resolution: {integrity: sha512-qMlSxKbpRlAridDExk92nSobyDdpPijUq2DW6oDnUqd0iOGxmQjyqhMIihI9+zv4LPyZdRje2cavWPbCbWm3eA==}
+     engines: {node: '>=6.9.0'}
+ 
++  '@babel/helper-string-parser@7.29.15':
++    resolution: {integrity: sha512-C2FuapQ2Kh1OnVHAoLi5rD3GBJ8COb9Q609T6HEpLqaBAo560PDP5OxBE5dCI/h951MBO/+bCUYU5SZ+8ZlV+w==}
++    engines: {node: '>=6.9.0'}
++
+   '@babel/helper-validator-identifier@7.28.5':
+     resolution: {integrity: sha512-qSs4ifwzKJSV39ucNjsvc6WVHs6b7S03sOh2OcHF9UHfVPqWWALUsNUVzhSBiItjRZoLHx7nIarVjqKVusUZ1Q==}
+     engines: {node: '>=6.9.0'}
+ 
++  '@babel/helper-validator-identifier@7.29.7':
++    resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
++    engines: {node: '>=6.9.0'}
++
+   '@babel/helper-validator-option@7.27.1':
+     resolution: {integrity: sha512-YvjJow9FxbhFFKDSuFnVCe2WxXk1zWc22fFePVNEaWJEu8IrZVlda6N0uHwzZrUM1il7NC9Mlp4MaJYbYd9JSg==}
+     engines: {node: '>=6.9.0'}
+@@ -699,6 +710,11 @@ packages:
+     engines: {node: '>=6.0.0'}
+     hasBin: true
+ 
++  '@babel/parser@7.29.15':
++    resolution: {integrity: sha512-RpKWyisHoP81twtSCgmE02iU0RnPcq1DN5bBEbpUePrjA9Q3wXhufnCJrrayPpoZieqFh3zyZQqwtSK0gGccRA==}
++    engines: {node: '>=6.0.0'}
++    hasBin: true
++
+   '@babel/plugin-proposal-private-methods@7.18.6':
+     resolution: {integrity: sha512-nutsvktDItsNn4rpGItSNV2sz1XwS+nfU0Rg8aCx3W3NOKVzdMjJRu0O5OkgDp3ZGICSTbgRpxZoWsxoKRvbeA==}
+     engines: {node: '>=6.9.0'}
+@@ -734,6 +750,14 @@ packages:
+     resolution: {integrity: sha512-bkFqkLhh3pMBUQQkpVgWDWq/lqzc2678eUyDlTBhRqhCHFguYYGM0Efga7tYk4TogG/3x0EEl66/OQ+WGbWB/Q==}
+     engines: {node: '>=6.9.0'}
+ 
++  '@babel/types@7.29.15':
++    resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
++    engines: {node: '>=6.9.0'}
++
++  '@bcoe/v8-coverage@1.0.2':
++    resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
++    engines: {node: '>=18'}
++
+   '@cspotcode/source-map-support@0.8.1':
+     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
+     engines: {node: '>=12'}
+@@ -1993,6 +2017,15 @@ packages:
+     peerDependencies:
+       vite: ^4 || ^5 || ^6 || ^7
+ 
++  '@vitest/coverage-v8@4.1.11':
++    resolution: {integrity: sha512-8MVGEFnJIcdGjcbfKmeq8z0pZHH0JlVtoVZH9Q/qwUp6wyFnEJUBMrw9DCaj+ra3vShGmhavjalMIhPNxZAUcw==}
++    peerDependencies:
++      '@vitest/browser': 4.1.11
++      vitest: 4.1.11
++    peerDependenciesMeta:
++      '@vitest/browser':
++        optional: true
++
+   '@vitest/expect@4.1.11':
+     resolution: {integrity: sha512-VX2x5vNJXET47KAFzwERI+KRMtTTCSWTfSMKsW7JsUsXV4psq++e3DvZpuTDOpHcxytiDs6p2nhVb2tVDiiUYw==}
+ 
+@@ -2170,6 +2203,9 @@ packages:
+     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
+     engines: {node: '>=12'}
+ 
++  ast-v8-to-istanbul@1.0.8:
++    resolution: {integrity: sha512-lPdpagk13ANXV+HClJEpCZM7kUsl5XcvgqKzZhaj6Ve1ZFICcY2sGhAN1n1vT0tML6EclT7bfVgTxqL57Gkpow==}
++
+   async-function@1.0.0:
+     resolution: {integrity: sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==}
+     engines: {node: '>= 0.4'}
+@@ -3061,6 +3097,9 @@ packages:
+     resolution: {integrity: sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==}
+     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
+ 
++  html-escaper@2.0.2:
++    resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
++
+   html-parse-stringify@3.0.1:
+     resolution: {integrity: sha512-KknJ50kTInJ7qIScF3jeaFRpMpE8/lfiTdzf/twXyPBLAGrLRTmkz3AdTnKeh40X8k9L2fdYwEp/42WGXIRGcg==}
+ 
+@@ -3309,6 +3348,18 @@ packages:
+   isexe@2.0.0:
+     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
+ 
++  istanbul-lib-coverage@3.2.2:
++    resolution: {integrity: sha512-O8dpsF+r0WV/8MNRKfnmrtCWhuKjxrq2w+jpzBL5UZKTi2LeVWnWOmWRxFlesJONmc+wLAGvKQZEOanko0LFTg==}
++    engines: {node: '>=8'}
++
++  istanbul-lib-report@3.0.1:
++    resolution: {integrity: sha512-GCfE1mtsHGOELCU8e/Z7YWzpmybrx/+dSTfLrvY8qRmaY6zXTKWn6WQIjaAFw069icm6GVMNkgu0NzI4iPZUNw==}
++    engines: {node: '>=10'}
++
++  istanbul-reports@3.2.0:
++    resolution: {integrity: sha512-HGYWWS/ehqTV3xN10i23tkPkpH46MLCIMFNCaaKNavAXTF1RkqxawEPtnjnGZ6XKSInBKkiOA5BKS+aZiY3AvA==}
++    engines: {node: '>=8'}
++
+   iterator.prototype@1.1.5:
+     resolution: {integrity: sha512-H0dkQoCa3b2VEeKQBOxFph+JAbcrQdE7KC0UkqwpLmv2EC4P41QXP+rqo9wYodACiG5/WM5s9oDApTU8utwj9g==}
+     engines: {node: '>= 0.4'}
+@@ -3319,6 +3370,9 @@ packages:
+   jju@1.4.0:
+     resolution: {integrity: sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA==}
+ 
++  js-tokens@10.0.2:
++    resolution: {integrity: sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==}
++
+   js-tokens@4.0.0:
+     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
+ 
+@@ -3518,10 +3572,17 @@ packages:
+   magic-string@0.30.21:
+     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
+ 
++  magicast@0.5.5:
++    resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
++
+   make-dir@1.3.0:
+     resolution: {integrity: sha512-2w31R7SJtieJJnQtGc7RVL2StM2vGYVfqUOvUDxH6bC6aJTxPxTF0GnIgCyu7tjockiUWAYQRbxa7vKn34s5sQ==}
+     engines: {node: '>=4'}
+ 
++  make-dir@4.0.0:
++    resolution: {integrity: sha512-hXdUTZYIVOt1Ex//jAQi+wTZZpUpwBj/0QsOzqegb3rGMMeJiSEu5xLHnYfBrRV4RH2+OCSOO95Is/7x1WJ4bw==}
++    engines: {node: '>=10'}
++
+   make-error@1.3.6:
+     resolution: {integrity: sha512-s8UhlNe7vPKomQhC1qFelMokr/Sc3AgNbso3n74mVPA5LTZwkB9NlXf4XPamLxJE8h0gh73rM94xvwRT2CVInw==}
+ 
+@@ -5034,8 +5095,12 @@ snapshots:
+ 
+   '@babel/helper-string-parser@7.27.1': {}
+ 
++  '@babel/helper-string-parser@7.29.15': {}
++
+   '@babel/helper-validator-identifier@7.28.5': {}
+ 
++  '@babel/helper-validator-identifier@7.29.7': {}
++
+   '@babel/helper-validator-option@7.27.1': {}
+ 
+   '@babel/helpers@7.28.2':
+@@ -5056,6 +5121,10 @@ snapshots:
+     dependencies:
+       '@babel/types': 7.28.4
+ 
++  '@babel/parser@7.29.15':
++    dependencies:
++      '@babel/types': 7.29.15
++
+   '@babel/plugin-proposal-private-methods@7.18.6(@babel/core@7.28.0)':
+     dependencies:
+       '@babel/core': 7.28.0
+@@ -5116,6 +5185,13 @@ snapshots:
+       '@babel/helper-string-parser': 7.27.1
+       '@babel/helper-validator-identifier': 7.28.5
+ 
++  '@babel/types@7.29.15':
++    dependencies:
++      '@babel/helper-string-parser': 7.29.15
++      '@babel/helper-validator-identifier': 7.29.7
++
++  '@bcoe/v8-coverage@1.0.2': {}
++
+   '@cspotcode/source-map-support@0.8.1':
+     dependencies:
+       '@jridgewell/trace-mapping': 0.3.9
+@@ -6299,6 +6375,20 @@ snapshots:
+     transitivePeerDependencies:
+       - '@swc/helpers'
+ 
++  '@vitest/coverage-v8@4.1.11(vitest@4.1.11)':
++    dependencies:
++      '@bcoe/v8-coverage': 1.0.2
++      '@vitest/utils': 4.1.11
++      ast-v8-to-istanbul: 1.0.8
++      istanbul-lib-coverage: 3.2.2
++      istanbul-lib-report: 3.0.1
++      istanbul-reports: 3.2.0
++      magicast: 0.5.5
++      obug: 2.2.0
++      std-env: 4.2.0
++      tinyrainbow: 3.1.1
++      vitest: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
++
+   '@vitest/expect@4.1.11':
+     dependencies:
+       '@standard-schema/spec': 1.1.0
+@@ -6512,6 +6602,12 @@ snapshots:
+ 
+   assertion-error@2.0.1: {}
+ 
++  ast-v8-to-istanbul@1.0.8:
++    dependencies:
++      '@jridgewell/trace-mapping': 0.3.31
++      estree-walker: 3.0.3
++      js-tokens: 10.0.2
++
+   async-function@1.0.0: {}
+ 
+   attr-accept@2.2.5: {}
+@@ -7529,6 +7625,8 @@ snapshots:
+     transitivePeerDependencies:
+       - '@exodus/crypto'
+ 
++  html-escaper@2.0.2: {}
++
+   html-parse-stringify@3.0.1:
+     dependencies:
+       void-elements: 3.1.0
+@@ -7756,6 +7854,19 @@ snapshots:
+ 
+   isexe@2.0.0: {}
+ 
++  istanbul-lib-coverage@3.2.2: {}
++
++  istanbul-lib-report@3.0.1:
++    dependencies:
++      istanbul-lib-coverage: 3.2.2
++      make-dir: 4.0.0
++      supports-color: 7.2.0
++
++  istanbul-reports@3.2.0:
++    dependencies:
++      html-escaper: 2.0.2
++      istanbul-lib-report: 3.0.1
++
+   iterator.prototype@1.1.5:
+     dependencies:
+       define-data-property: 1.1.4
+@@ -7773,6 +7884,8 @@ snapshots:
+ 
+   jju@1.4.0: {}
+ 
++  js-tokens@10.0.2: {}
++
+   js-tokens@4.0.0: {}
+ 
+   js-yaml@4.1.1:
+@@ -7976,10 +8089,20 @@ snapshots:
+     dependencies:
+       '@jridgewell/sourcemap-codec': 1.6.0
+ 
++  magicast@0.5.5:
++    dependencies:
++      '@babel/parser': 7.29.15
++      '@babel/types': 7.29.15
++      source-map-js: 1.2.1
++
+   make-dir@1.3.0:
+     dependencies:
+       pify: 3.0.0
+ 
++  make-dir@4.0.0:
++    dependencies:
++      semver: 7.7.4
++
+   make-error@1.3.6: {}
+ 
+   math-intrinsics@1.1.0: {}
+@@ -9192,7 +9315,7 @@ snapshots:
+       terser: 5.43.1
+       yaml: 2.8.3
+ 
+-  vitest@4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3)):
++  vitest@4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(jsdom@27.4.0)(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3)):
+     dependencies:
+       '@vitest/expect': 4.1.11
+       '@vitest/mocker': 4.1.11(vite@7.3.5(@types/node@26.5.0)(lightningcss@1.30.2)(terser@5.43.1)(yaml@2.8.3))
+@@ -9217,6 +9340,7 @@ snapshots:
+     optionalDependencies:
+       '@opentelemetry/api': 1.9.1
+       '@types/node': 26.5.0
++      '@vitest/coverage-v8': 4.1.11(vitest@4.1.11)
+       jsdom: 27.4.0
+     transitivePeerDependencies:
+       - msw
+diff --git a/services/pom.xml b/services/pom.xml
+index cbf11f95..d441acb1 100755
+--- a/services/pom.xml
++++ b/services/pom.xml
+@@ -256,6 +256,21 @@
+             <artifactId>hamcrest</artifactId>
+             <scope>test</scope>
+         </dependency>
++        <!-- Equipo F (SQ 2026-II, REQ-01): cambio de build, NO de producción. Mockito para dobles de prueba
++             (incl. mockStatic, soportado por el mock maker inline por defecto de Mockito 5). Versión fijada igual
++             a la que gestiona el BOM de Quarkus de esta copia (mockito 5.21.0 / byte-buddy 1.18.8). -->
++        <dependency>
++            <groupId>org.mockito</groupId>
++            <artifactId>mockito-core</artifactId>
++            <version>5.21.0</version>
++            <scope>test</scope>
++        </dependency>
++        <dependency>
++            <groupId>org.mockito</groupId>
++            <artifactId>mockito-junit-jupiter</artifactId>
++            <version>5.21.0</version>
++            <scope>test</scope>
++        </dependency>
+         <dependency>
+             <groupId>com.icegreen</groupId>
+             <artifactId>greenmail</artifactId>
+@@ -336,7 +351,13 @@
+                     <systemPropertyVariables>
+                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+                     </systemPropertyVariables>
+-                </configuration>
++                    <!-- Equipo F (SQ 2026-II, REQ-03/04): configuración de reportes de test, NO de producción.
++                         Los reportes XML usan el @DisplayName (que empieza con el ID del caso) en vez
++                         del nombre del método, para tener un veredicto por caso trazable al diseño. -->
++                    <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
++                        <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
++                        <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
++                    </statelessTestsetReporter>                </configuration>
+             </plugin>
+         </plugins>
+     </build>
+@@ -525,5 +546,106 @@
+             </build>
+         </profile>
+ 
++        <!-- Equipo F (SQ 2026-II, REQ-07): adecuación MEDIDA de los componentes bajo prueba.
++             Solo herramientas de TEST; no cambia código de producción. Inactivo salvo con -Psq-adecuacion.
++               Cobertura: mvn -pl services -Psq-adecuacion test -Dtest=<tests>          -> target/site/jacoco/
++               Mutación:  mvn -pl services -Psq-adecuacion test-compile
++                              org.pitest:pitest-maven:mutationCoverage                  -> target/pit-reports/
++             El argLine del surefire padre no incluye @{argLine}; por eso aquí se antepone el agente de JaCoCo. -->
++        <profile>
++            <id>sq-adecuacion</id>
++            <properties>
++                <sq.jacoco.version>0.8.16</sq.jacoco.version>
++                <sq.pitest.version>1.30.2</sq.pitest.version>
++                <sq.pitest.junit5.version>1.2.3</sq.pitest.junit5.version>
++                <sq.junit.platform.version>6.1.3</sq.junit.platform.version>
++            </properties>
++            <build>
++                <plugins>
++                    <plugin>
++                        <groupId>org.jacoco</groupId>
++                        <artifactId>jacoco-maven-plugin</artifactId>
++                        <version>${sq.jacoco.version}</version>
++                        <configuration>
++                            <includes>
++                                <include>org/keycloak/organization/validator/OrganizationMemberValidator*</include>
++                                <include>org/keycloak/organization/admin/resource/OrganizationResource*</include>
++                                <include>org/keycloak/organization/admin/resource/OrganizationsResource*</include>
++                            </includes>
++                        </configuration>
++                        <executions>
++                            <execution>
++                                <id>sq-jacoco-agent</id>
++                                <goals>
++                                    <goal>prepare-agent</goal>
++                                </goals>
++                                <configuration>
++                                    <propertyName>sqJacocoArgLine</propertyName>
++                                </configuration>
++                            </execution>
++                            <execution>
++                                <id>sq-jacoco-report</id>
++                                <phase>test</phase>
++                                <goals>
++                                    <goal>report</goal>
++                                </goals>
++                            </execution>
++                        </executions>
++                    </plugin>
++                    <plugin>
++                        <artifactId>maven-surefire-plugin</artifactId>
++                        <configuration>
++                            <argLine>@{sqJacocoArgLine} -Djava.awt.headless=true ${surefire.memory.settings} ${surefire.system.args} -Duser.language=en -Duser.region=US -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError</argLine>
++                        </configuration>
++                    </plugin>
++                    <plugin>
++                        <groupId>org.pitest</groupId>
++                        <artifactId>pitest-maven</artifactId>
++                        <version>${sq.pitest.version}</version>
++                        <dependencies>
++                            <dependency>
++                                <groupId>org.pitest</groupId>
++                                <artifactId>pitest-junit5-plugin</artifactId>
++                                <version>${sq.pitest.junit5.version}</version>
++                            </dependency>
++                            <dependency>
++                                <groupId>org.junit.platform</groupId>
++                                <artifactId>junit-platform-launcher</artifactId>
++                                <version>${sq.junit.platform.version}</version>
++                            </dependency>
++                        </dependencies>
++                        <configuration>
++                            <targetClasses>
++                                <param>org.keycloak.organization.validator.OrganizationMemberValidator</param>
++                                <param>org.keycloak.organization.admin.resource.OrganizationResource</param>
++                                <param>org.keycloak.organization.admin.resource.OrganizationsResource</param>
++                            </targetClasses>
++                            <targetTests>
++                                <param>org.keycloak.organization.validator.OrganizationMemberValidatorTest</param>
++                                <param>org.keycloak.organization.admin.resource.OrganizationResourceTest</param>
++                                <param>org.keycloak.organization.admin.resource.OrganizationsResourceTest</param>
++                            </targetTests>
++                            <mutators>
++                                <mutator>DEFAULTS</mutator>
++                            </mutators>
++                            <outputFormats>
++                                <param>HTML</param>
++                                <param>XML</param>
++                            </outputFormats>
++                            <timestampedReports>false</timestampedReports>
++                            <threads>4</threads>
++                            <timeoutConstant>8000</timeoutConstant>
++                            <jvmArgs>
++                                <value>--add-opens=java.base/java.lang=ALL-UNNAMED</value>
++                                <value>--add-opens=java.base/java.util=ALL-UNNAMED</value>
++                                <value>-XX:+EnableDynamicAgentLoading</value>
++                                <value>-Djava.util.logging.manager=org.jboss.logmanager.LogManager</value>
++                            </jvmArgs>
++                        </configuration>
++                    </plugin>
++                </plugins>
++            </build>
++        </profile>
++
+     </profiles>
+ </project>
+diff --git a/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTest.java b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTest.java
+new file mode 100644
+index 00000000..830a1fee
+--- /dev/null
++++ b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTest.java
+@@ -0,0 +1,181 @@
++package org.keycloak.organization.admin.resource;
++
++import java.util.stream.Stream;
++
++import jakarta.ws.rs.core.Response;
++
++import org.keycloak.events.admin.OperationType;
++import org.keycloak.models.ModelValidationException;
++import org.keycloak.models.OrganizationModel;
++import org.keycloak.models.utils.ModelToRepresentation;
++import org.keycloak.models.utils.RepresentationToModel;
++import org.keycloak.representations.idm.OrganizationRepresentation;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.anyBoolean;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.times;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
++import static org.mockito.Mockito.when;
++
++/**
++ * REQ-04 · {@link OrganizationResource}: {@code get()}, {@code delete()} y {@code update(rep)}.
++ * Contrato: código + {@code @APIResponse} (delete 204/400/403; update 204/400/403/409) + comentario de precondición de
++ * {@code get()}. Dobles: ver {@link OrganizationResourceTestSupport}. La org existente se llama "Acme" (id org-1).
++ */
++class OrganizationResourceTest extends OrganizationResourceTestSupport {
++
++    private OrganizationResource resource() {
++        return new OrganizationResource(session, org, adminEvent, auth);
++    }
++
++    private static OrganizationRepresentation rep(String name, String redirectUrl) {
++        OrganizationRepresentation rep = new OrganizationRepresentation();
++        rep.setName(name);
++        rep.setAlias("acme");
++        rep.setRedirectUrl(redirectUrl);
++        return rep;
++    }
++
++    // ================================================================ get()
++
++    @Test
++    @DisplayName("DT-4.1 get() devuelve la representación completa de la org y NO evalúa permisos [precondición: OrganizationsResource.get]")
++    void getReturnsFullRepresentationWithoutPermissionCheck() {
++        OrganizationRepresentation full = new OrganizationRepresentation();
++        toRepresentation.when(() -> ModelToRepresentation.toRepresentation(org, false)).thenReturn(full);
++
++        assertSame(full, resource().get());
++        toRepresentation.verify(() -> ModelToRepresentation.toRepresentation(any(OrganizationModel.class), anyBoolean()), times(1));
++        verifyNoInteractions(orgsAuth);
++    }
++
++    @Test
++    @DisplayName("EX-4.4 recurso construido sin sesión (sin proveedor): get() sigue devolviendo la representación [caracterización del guard session == null]")
++    void builtWithoutSession() {
++        OrganizationRepresentation full = new OrganizationRepresentation();
++        toRepresentation.when(() -> ModelToRepresentation.toRepresentation(org, false)).thenReturn(full);
++
++        OrganizationResource withoutSession = new OrganizationResource(null, org, adminEvent, auth);
++
++        assertSame(full, withoutSession.get());
++    }
++
++    // ================================================================ delete()
++
++    @Test
++    @DisplayName("DT-4.2 delete() sin permiso de administrar: 403, no se elimina y no hay evento")
++    void deleteWithoutManagePermission() {
++        denyManage();
++
++        assertForbidden(() -> resource().delete());
++        verify(provider, never()).remove(any());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("DT-4.3 delete() con permiso y el proveedor elimina: 204, remove una vez y evento DELETE")
++    void deleteSuccess() {
++        when(provider.remove(org)).thenReturn(true);
++
++        Response response = resource().delete();
++
++        assertEquals(204, response.getStatus());
++        verify(orgsAuth, times(1)).requireManage(org);
++        verify(provider, times(1)).remove(org);
++        verify(adminEvent, times(1)).operation(OperationType.DELETE);
++        verify(adminEvent, times(1)).success();
++    }
++
++    @Test
++    @DisplayName("DT-4.4 delete() con permiso y el proveedor NO elimina: 400 'organization couldn't be deleted' y sin evento")
++    void deleteNotRemoved() {
++        when(provider.remove(org)).thenReturn(false);
++
++        assertErrorResponse(400, "organization couldn't be deleted", () -> resource().delete());
++        assertNoAdminEvent();
++    }
++
++    // ================================================================ update(rep)
++
++    @Test
++    @DisplayName("DT-4.5 update() sin permiso de administrar: 403, no consulta duplicados, no modifica y sin evento")
++    void updateWithoutManagePermission() {
++        denyManage();
++
++        assertForbidden(() -> resource().update(rep("Globex", null)));
++        verify(provider, never()).getAllStream(any(String.class), any(), any(), any());
++        toModel.verify(() -> RepresentationToModel.toModel(any(OrganizationRepresentation.class), any(OrganizationModel.class)), never());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("DT-4.6 update() renombra a un nombre que ya existe: 409 'A organization with the same name already exists.' sin modificar")
++    void updateRenameToExistingName() {
++        OrganizationModel other = mock(OrganizationModel.class); // otra org llamada "Globex"
++        when(provider.getAllStream("Globex", true, -1, -1)).thenAnswer(i -> Stream.of(other));
++
++        assertErrorResponse(409, "A organization with the same name already exists.", () -> resource().update(rep("Globex", null)));
++        toModel.verify(() -> RepresentationToModel.toModel(any(OrganizationRepresentation.class), any(OrganizationModel.class)), never());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("DT-4.7 update() renombra a un nombre libre: consulta duplicado exacto, 204 y evento UPDATE")
++    void updateRenameToFreeName() {
++        when(provider.getAllStream("Globex", true, -1, -1)).thenAnswer(i -> Stream.empty());
++        OrganizationRepresentation input = rep("Globex", null);
++
++        Response response = resource().update(input);
++
++        assertEquals(204, response.getStatus());
++        verify(provider, times(1)).getAllStream("Globex", true, -1, -1);
++        toModel.verify(() -> RepresentationToModel.toModel(input, org), times(1));
++        verify(adminEvent, times(1)).operation(OperationType.UPDATE);
++        verify(adminEvent, times(1)).success();
++    }
++
++    @Test
++    @DisplayName("DT-4.8 update() sin cambiar el nombre: no consulta duplicados, 204 y evento UPDATE")
++    void updateKeepingName() {
++        Response response = resource().update(rep("Acme", "https://acme.example/home"));
++
++        assertEquals(204, response.getStatus());
++        verify(provider, never()).getAllStream(any(String.class), any(), any(), any());
++        verify(adminEvent, times(1)).operation(OperationType.UPDATE);
++        verify(adminEvent, times(1)).success();
++    }
++
++    @Test
++    @DisplayName("EX-4.1 update() con redirectUrl inválida: 400 'Organization redirect URL is not valid.' sin modificar ni evento")
++    void updateWithInvalidRedirectUrl() {
++        assertErrorResponse(400, "Organization redirect URL is not valid.", () -> resource().update(rep("Acme", "ftp://acme.example")));
++        toModel.verify(() -> RepresentationToModel.toModel(any(OrganizationRepresentation.class), any(OrganizationModel.class)), never());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("EX-4.2 update() con datos que el modelo rechaza (ModelValidationException): 400 con el mensaje y sin evento")
++    void updateModelValidationError() {
++        OrganizationRepresentation input = rep("Acme", null);
++        toModel.when(() -> RepresentationToModel.toModel(input, org)).thenThrow(new ModelValidationException("Invalid domain"));
++
++        assertErrorResponse(400, "Invalid domain", () -> resource().update(input));
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("EX-4.3 update(null) lanza NullPointerException, no un 400 [caracterización; hallazgo: create() sí valida null]")
++    void updateWithNullRepresentation() {
++        assertThrows(NullPointerException.class, () -> resource().update(null));
++        assertNoAdminEvent();
++    }
++}
+diff --git a/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTestSupport.java b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTestSupport.java
+new file mode 100644
+index 00000000..a69d6942
+--- /dev/null
++++ b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationResourceTestSupport.java
+@@ -0,0 +1,129 @@
++package org.keycloak.organization.admin.resource;
++
++import java.net.URI;
++
++import jakarta.ws.rs.ForbiddenException;
++import jakarta.ws.rs.core.UriBuilder;
++
++import org.keycloak.models.KeycloakContext;
++import org.keycloak.models.KeycloakSession;
++import org.keycloak.models.KeycloakUriInfo;
++import org.keycloak.models.OrganizationModel;
++import org.keycloak.models.utils.ModelToRepresentation;
++import org.keycloak.models.utils.RepresentationToModel;
++import org.keycloak.organization.OrganizationProvider;
++import org.keycloak.representations.idm.ErrorRepresentation;
++import org.keycloak.services.ErrorResponseException;
++import org.keycloak.services.resources.admin.AdminEventBuilder;
++import org.keycloak.services.resources.admin.fgap.AdminPermissionEvaluator;
++import org.keycloak.services.resources.admin.fgap.OrganizationPermissionEvaluator;
++
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.function.Executable;
++import org.mockito.MockedStatic;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.RETURNS_SELF;
++import static org.mockito.Mockito.doThrow;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.mockStatic;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++/**
++ * REQ-04 · Dobles comunes para {@link OrganizationsResource} y {@link OrganizationResource} (Equipo F, SQ 2026-II).
++ *
++ * <p>Dependencias y suposiciones:
++ * <ul>
++ *   <li>{@code KeycloakSession} (mock) entrega el {@code OrganizationProvider} y el {@code KeycloakContext}.</li>
++ *   <li>{@code OrganizationProvider} (mock): {@code isEnabled()} = true salvo que el caso diga lo contrario.</li>
++ *   <li>{@code AdminPermissionEvaluator.orgs()} (mock explícito): los {@code require*} son void y señalan la falta de
++ *       permiso lanzando {@code ForbiddenException}; por defecto no lanzan (permiso concedido).</li>
++ *   <li>{@code AdminEventBuilder} (mock con RETURNS_SELF): API fluida; se verifica operation(...) y success().</li>
++ *   <li>{@code KeycloakUriInfo} (mock): la ruta absoluta de la colección es {@link #BASE}; el UriBuilder es real
++ *       (RESTEasy, scope test).</li>
++ *   <li>{@code ModelToRepresentation} / {@code RepresentationToModel} (mockStatic): mapeos fuera de la unidad.</li>
++ *   <li>Dentro de la unidad (código real, sin doble): {@code Organizations.checkEnabled},
++ *       {@code OrganizationsValidation.validateUrl} (función pura con UriValidator) y {@code ErrorResponse}.</li>
++ * </ul>
++ * Sin red ni base de datos: no se arranca Keycloak ni JPA.
++ */
++abstract class OrganizationResourceTestSupport {
++
++    static final URI BASE = URI.create("http://localhost:8080/admin/realms/acme-realm/organizations");
++
++    KeycloakSession session;
++    KeycloakContext keycloakContext;
++    KeycloakUriInfo uriInfo;
++    OrganizationProvider provider;
++    AdminPermissionEvaluator auth;
++    OrganizationPermissionEvaluator orgsAuth;
++    AdminEventBuilder adminEvent;
++    OrganizationModel org;
++    MockedStatic<ModelToRepresentation> toRepresentation;
++    MockedStatic<RepresentationToModel> toModel;
++
++    @BeforeEach
++    void setUpDoubles() {
++        session = mock(KeycloakSession.class);
++        provider = mock(OrganizationProvider.class);
++        when(session.getProvider(OrganizationProvider.class)).thenReturn(provider);
++        when(provider.isEnabled()).thenReturn(true);
++
++        keycloakContext = mock(KeycloakContext.class);
++        uriInfo = mock(KeycloakUriInfo.class);
++        when(session.getContext()).thenReturn(keycloakContext);
++        when(keycloakContext.getUri()).thenReturn(uriInfo);
++        when(uriInfo.getAbsolutePathBuilder()).thenAnswer(i -> UriBuilder.fromUri(BASE));
++
++        auth = mock(AdminPermissionEvaluator.class);
++        orgsAuth = mock(OrganizationPermissionEvaluator.class);
++        when(auth.orgs()).thenReturn(orgsAuth);
++
++        adminEvent = mock(AdminEventBuilder.class, RETURNS_SELF);
++
++        org = mock(OrganizationModel.class);
++        when(org.getId()).thenReturn("org-1");
++        when(org.getName()).thenReturn("Acme");
++
++        toRepresentation = mockStatic(ModelToRepresentation.class);
++        toModel = mockStatic(RepresentationToModel.class);
++    }
++
++    @AfterEach
++    void closeStaticMocks() {
++        toRepresentation.close();
++        toModel.close();
++    }
++
++    // ------------------------------------------------------------ oráculos
++
++    /** El estímulo lanza ErrorResponseException con el status HTTP y el mensaje exactos. */
++    static void assertErrorResponse(int expectedStatus, String expectedMessage, Executable stimulus) {
++        ErrorResponseException ex = assertThrows(ErrorResponseException.class, stimulus);
++        assertEquals(expectedStatus, ex.getResponse().getStatus(), "status HTTP");
++        ErrorRepresentation body = (ErrorRepresentation) ex.getResponse().getEntity();
++        assertEquals(expectedMessage, body.getErrorMessage(), "mensaje de error");
++    }
++
++    /** El estímulo lanza ForbiddenException (403). */
++    static void assertForbidden(Executable stimulus) {
++        ForbiddenException ex = assertThrows(ForbiddenException.class, stimulus);
++        assertEquals(403, ex.getResponse().getStatus(), "status HTTP");
++    }
++
++    /** En los caminos de error no se emite ningún evento de administración. */
++    void assertNoAdminEvent() {
++        verify(adminEvent, never()).operation(any());
++        verify(adminEvent, never()).success();
++    }
++
++    void denyManage() {
++        doThrow(new ForbiddenException()).when(orgsAuth).requireManage();
++        doThrow(new ForbiddenException()).when(orgsAuth).requireManage(any(OrganizationModel.class));
++    }
++}
+diff --git a/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceTest.java b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceTest.java
+new file mode 100644
+index 00000000..04fc4608
+--- /dev/null
++++ b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceTest.java
+@@ -0,0 +1,246 @@
++package org.keycloak.organization.admin.resource;
++
++import java.util.stream.Stream;
++
++import jakarta.ws.rs.ForbiddenException;
++import jakarta.ws.rs.core.Response;
++
++import org.keycloak.events.admin.OperationType;
++import org.keycloak.models.ModelDuplicateException;
++import org.keycloak.models.ModelValidationException;
++import org.keycloak.models.OrganizationModel;
++import org.keycloak.models.utils.ModelToRepresentation;
++import org.keycloak.models.utils.RepresentationToModel;
++import org.keycloak.representations.idm.OrganizationRepresentation;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.Arguments;
++import org.junit.jupiter.params.provider.MethodSource;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.anyString;
++import static org.mockito.Mockito.doThrow;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.times;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++/**
++ * REQ-04 · {@link OrganizationsResource}: {@code get(orgId)} y {@code create(rep)}.
++ * Contrato: código + anotaciones {@code @APIResponse} (201/400/403 en create) + comentario de precondición de
++ * {@code OrganizationResource#get()}. Dobles: ver {@link OrganizationResourceTestSupport}.
++ */
++class OrganizationsResourceTest extends OrganizationResourceTestSupport {
++
++    private OrganizationsResource resource() {
++        return new OrganizationsResource(session, auth, adminEvent);
++    }
++
++    // ================================================================ get(orgId)
++
++    @Test
++    @DisplayName("EX-5.1 get(orgId) con organizaciones deshabilitadas y permiso de consulta: 404 'Organizations not enabled for this realm.'")
++    void getWhenFeatureDisabledAndCanQuery() {
++        when(provider.isEnabled()).thenReturn(false);
++        when(orgsAuth.canQuery()).thenReturn(true);
++
++        assertErrorResponse(404, "Organizations not enabled for this realm.", () -> resource().get("org-1"));
++        verify(provider, never()).getById(anyString());
++    }
++
++    @Test
++    @DisplayName("EX-5.2 get(orgId) con organizaciones deshabilitadas y sin permiso de consulta: 403")
++    void getWhenFeatureDisabledAndCannotQuery() {
++        when(provider.isEnabled()).thenReturn(false);
++        when(orgsAuth.canQuery()).thenReturn(false);
++
++        assertForbidden(() -> resource().get("org-1"));
++        verify(provider, never()).getById(anyString());
++    }
++
++    static Stream<Arguments> blankIds() {
++        return Stream.of(
++                Arguments.of("BV-5.1", null),
++                Arguments.of("BV-5.2", ""),
++                Arguments.of("BV-5.3", "   "));
++    }
++
++    @ParameterizedTest(name = "{0} get(orgId) con orgId en blanco [{1}]: 400 ''Id cannot be null.''", quoteTextArguments = false)
++    @MethodSource("blankIds")
++    @DisplayName("[BV-5.1..5.3]")
++    void getWithBlankId(String caseId, String orgId) {
++        assertErrorResponse(400, "Id cannot be null.", () -> resource().get(orgId));
++        verify(provider, never()).getById(any());
++    }
++
++    @Test
++    @DisplayName("DT-5.1 get(orgId) inexistente y el llamador puede consultar: 404 'Organization not found.'")
++    void getMissingWithQueryPermission() {
++        when(provider.getById("nope")).thenReturn(null);
++        when(orgsAuth.canQuery()).thenReturn(true);
++
++        assertErrorResponse(404, "Organization not found.", () -> resource().get("nope"));
++        verify(keycloakContext, never()).setOrganization(any());
++    }
++
++    @Test
++    @DisplayName("DT-5.2 get(orgId) inexistente y el llamador NO puede consultar: 403 (no revela si existe)")
++    void getMissingWithoutQueryPermission() {
++        when(provider.getById("nope")).thenReturn(null);
++        when(orgsAuth.canQuery()).thenReturn(false);
++
++        assertForbidden(() -> resource().get("nope"));
++        verify(keycloakContext, never()).setOrganization(any());
++    }
++
++    @Test
++    @DisplayName("DT-5.3 get(orgId) existente sin permiso de ver: 403 y la org no se fija en el contexto")
++    void getExistingWithoutViewPermission() {
++        when(provider.getById("org-1")).thenReturn(org);
++        doThrow(new ForbiddenException()).when(orgsAuth).requireView(org);
++
++        assertForbidden(() -> resource().get("org-1"));
++        verify(keycloakContext, never()).setOrganization(any());
++    }
++
++    @Test
++    @DisplayName("DT-5.4 get(orgId) existente con permiso de ver: fija la org en el contexto y devuelve el recurso de ESA org")
++    void getExistingWithViewPermission() {
++        when(provider.getById("org-1")).thenReturn(org);
++        OrganizationRepresentation rep = new OrganizationRepresentation();
++        toRepresentation.when(() -> ModelToRepresentation.toRepresentation(org, false)).thenReturn(rep);
++
++        OrganizationResource result = resource().get("org-1");
++
++        verify(orgsAuth, times(1)).requireView(org);
++        verify(keycloakContext, times(1)).setOrganization(org);
++        assertSame(rep, result.get(), "el recurso devuelto representa la org pedida");
++    }
++
++    // ================================================================ create(rep)
++
++    private OrganizationRepresentation rep(String name, String alias, String redirectUrl) {
++        OrganizationRepresentation rep = new OrganizationRepresentation();
++        rep.setName(name);
++        rep.setAlias(alias);
++        rep.setRedirectUrl(redirectUrl);
++        return rep;
++    }
++
++    @Test
++    @DisplayName("DT-5.5 create sin permiso de administrar: 403, no se crea nada y no hay evento")
++    void createWithoutManagePermission() {
++        denyManage();
++
++        assertForbidden(() -> resource().create(rep("Acme", "acme", null)));
++        verify(provider, never()).create(anyString(), anyString());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("EX-5.5 recurso construido sin sesión (sin proveedor): get(orgId) responde 404 'Organizations not enabled for this realm.'")
++    void builtWithoutSession() {
++        when(orgsAuth.canQuery()).thenReturn(true);
++        OrganizationsResource withoutSession = new OrganizationsResource(null, auth, adminEvent);
++
++        assertErrorResponse(404, "Organizations not enabled for this realm.", () -> withoutSession.get("org-1"));
++    }
++
++    @Test
++    @DisplayName("EX-5.6 create con organizaciones deshabilitadas (con permiso de administrar y de consulta): 404 'Organizations not enabled for this realm.' y no se crea")
++    void createWhenFeatureDisabled() {
++        when(provider.isEnabled()).thenReturn(false);
++        when(orgsAuth.canQuery()).thenReturn(true);
++
++        assertErrorResponse(404, "Organizations not enabled for this realm.", () -> resource().create(rep("Acme", "acme", null)));
++        verify(provider, never()).create(any(), any());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("EX-5.3 create con representación null: 400 'Organization cannot be null.'")
++    void createWithNullRepresentation() {
++        assertErrorResponse(400, "Organization cannot be null.", () -> resource().create(null));
++        verify(provider, never()).create(any(), any());
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("DT-5.6 create con nombre o alias duplicado (ModelDuplicateException): 409 con el mensaje del proveedor")
++    void createDuplicate() {
++        when(provider.create("Acme", "acme")).thenThrow(new ModelDuplicateException("A organization with the same name already exists."));
++
++        assertErrorResponse(409, "A organization with the same name already exists.", () -> resource().create(rep("Acme", "acme", null)));
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("EX-5.4 create con datos que el modelo rechaza (ModelValidationException): 400 con el mensaje del modelo")
++    void createModelValidationError() {
++        OrganizationModel created = org;
++        when(provider.create("Acme", "acme")).thenReturn(created);
++        OrganizationRepresentation input = rep("Acme", "acme", null);
++        toModel.when(() -> RepresentationToModel.toModel(input, created)).thenThrow(new ModelValidationException("Invalid domain"));
++
++        assertErrorResponse(400, "Invalid domain", () -> resource().create(input));
++        assertNoAdminEvent();
++    }
++
++    @Test
++    @DisplayName("DT-5.7 create válido: 201, Location termina en el id nuevo, la rep recibe el id y evento CREATE")
++    void createSuccess() {
++        when(provider.create("Acme", "acme")).thenReturn(org);
++        OrganizationRepresentation input = rep("Acme", "acme", "https://acme.example/home");
++
++        Response response = resource().create(input);
++
++        assertEquals(201, response.getStatus());
++        assertEquals(BASE + "/org-1", response.getLocation().toString());
++        assertEquals("org-1", input.getId());
++        toModel.verify(() -> RepresentationToModel.toModel(input, org), times(1));
++        verify(adminEvent, times(1)).operation(OperationType.CREATE);
++        verify(adminEvent, times(1)).success();
++    }
++
++    // ------------------------------------------------ BVA de la URL de redirección (OrganizationsValidation.validateUrl)
++
++    static Stream<Arguments> validRedirectUrls() {
++        return Stream.of(
++                Arguments.of("BV-5.4", null),
++                Arguments.of("BV-5.5", ""),
++                Arguments.of("BV-5.6", "http://acme.example"),
++                Arguments.of("BV-5.7", "https://acme.example/home?x=1"));
++    }
++
++    @ParameterizedTest(name = "{0} create con redirectUrl válida u omitida [{1}]: 201", quoteTextArguments = false)
++    @MethodSource("validRedirectUrls")
++    @DisplayName("[BV-5.4..5.7]")
++    void createWithAcceptedRedirectUrl(String caseId, String url) {
++        when(provider.create("Acme", "acme")).thenReturn(org);
++
++        Response response = resource().create(rep("Acme", "acme", url));
++
++        assertEquals(201, response.getStatus());
++        verify(provider, times(1)).create("Acme", "acme");
++    }
++
++    static Stream<Arguments> invalidRedirectUrls() {
++        return Stream.of(
++                Arguments.of("BV-5.8", "ftp://acme.example"),
++                Arguments.of("BV-5.9", "acme.example/home"),
++                Arguments.of("BV-5.10", "http://acme example"));
++    }
++
++    @ParameterizedTest(name = "{0} create con redirectUrl inválida [{1}]: 400 ''Organization redirect URL is not valid.''", quoteTextArguments = false)
++    @MethodSource("invalidRedirectUrls")
++    @DisplayName("[BV-5.8..5.10]")
++    void createWithRejectedRedirectUrl(String caseId, String url) {
++        assertErrorResponse(400, "Organization redirect URL is not valid.", () -> resource().create(rep("Acme", "acme", url)));
++        verify(provider, never()).create(any(), any());
++        assertNoAdminEvent();
++    }
++}
+diff --git a/services/src/test/java/org/keycloak/organization/validator/OrganizationMemberValidatorTest.java b/services/src/test/java/org/keycloak/organization/validator/OrganizationMemberValidatorTest.java
+new file mode 100644
+index 00000000..cada6adf
+--- /dev/null
++++ b/services/src/test/java/org/keycloak/organization/validator/OrganizationMemberValidatorTest.java
+@@ -0,0 +1,465 @@
++package org.keycloak.organization.validator;
++
++import java.util.List;
++import java.util.stream.Stream;
++
++import org.keycloak.broker.provider.BrokeredIdentityContext;
++import org.keycloak.common.Profile;
++import org.keycloak.common.Profile.Feature;
++import org.keycloak.models.IdentityProviderModel;
++import org.keycloak.models.KeycloakSession;
++import org.keycloak.models.OrganizationDomainModel;
++import org.keycloak.models.OrganizationModel;
++import org.keycloak.models.UserModel;
++import org.keycloak.organization.utils.Organizations;
++import org.keycloak.userprofile.AttributeContext;
++import org.keycloak.userprofile.UserProfileAttributeValidationContext;
++import org.keycloak.userprofile.UserProfileContext;
++import org.keycloak.validate.BuiltinValidators;
++import org.keycloak.validate.ValidationContext;
++import org.keycloak.validate.ValidationError;
++import org.keycloak.validate.ValidatorConfig;
++import org.keycloak.validate.validators.EmailValidator;
++
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.mockito.MockedStatic;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.anyString;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.mockStatic;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.times;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
++import static org.mockito.Mockito.when;
++
++/**
++ * REQ-03 · Componente de lógica: {@link OrganizationMemberValidator} (Equipo F, SQ 2026-II).
++ *
++ * <p>Estímulo: el punto de entrada público {@code validate(valor, "email", contexto, config)}, igual que lo invoca
++ * {@code AttributeValidatorMetadata} del user profile. Oráculo: el conjunto REAL de errores del contexto (número
++ * exacto, id del validador, inputHint y mensaje). No basta con "se llamó a addError".
++ *
++ * <p>Dobles (todos se crean en {@link #setUp()} y los estáticos se cierran en {@link #tearDown()}):
++ * <ul>
++ *   <li>{@code UserProfileAttributeValidationContext}: objeto REAL. Su única lógica es acumular errores en un
++ *       LinkedHashSet, así que no hace falta suponer nada sobre addError.</li>
++ *   <li>{@code AttributeContext}, {@code KeycloakSession}, {@code UserModel}, {@code OrganizationModel},
++ *       {@code BrokeredIdentityContext}: mocks/stubs.</li>
++ *   <li>{@code Organizations.resolveOrganization / resolveHomeBroker / getMatchingDomain}: mockStatic.
++ *       Suposición: getMatchingDomain devuelve el dominio de la org que corresponde al dominio del email
++ *       (o null si ninguno corresponde).</li>
++ *   <li>{@code BuiltinValidators.emailValidator()}: mockStatic que entrega un EmailValidator falso. Suposición:
++ *       con un email inválido el validador de formato agrega su propio error (id "email") al contexto.</li>
++ *   <li>{@code Profile.isFeatureEnabled}: mockStatic (solo en EP-3.2/EP-3.3).</li>
++ * </ul>
++ *
++ * <p>Arranque base de los casos: miembro, contexto UPDATE_PROFILE, no gestionado. Org con dominios
++ * {@code acme.com → idp-a} y {@code globex.com → idp-b}. Cada caso cambia exactamente la condición que prueba.
++ * Los casos de "omisión" parten del arranque de DT-3.7 (que SÍ produce error) y cambian una sola condición:
++ * así el test falla si el validador deja de omitir.
++ */
++class OrganizationMemberValidatorTest {
++
++    private static final String EMAIL = UserModel.EMAIL;
++    private static final String MSG_BLANK = "Email not set";
++    private static final String MSG_DOMAIN = "Email domain does not match any domain from the organization";
++
++    private final OrganizationMemberValidator validator = new OrganizationMemberValidator();
++
++    private KeycloakSession session;
++    private AttributeContext attributeContext;
++    private UserModel user;
++    private OrganizationModel org;
++    private EmailValidator emailValidator;
++    private MockedStatic<Organizations> organizations;
++    private MockedStatic<BuiltinValidators> builtinValidators;
++
++    private final OrganizationDomainModel acme = new OrganizationDomainModel("acme.com", true, "idp-a");
++    private final OrganizationDomainModel globex = new OrganizationDomainModel("globex.com", true, "idp-b");
++
++    @BeforeEach
++    void setUp() {
++        session = mock(KeycloakSession.class);
++        user = mock(UserModel.class);
++        org = mock(OrganizationModel.class);
++
++        attributeContext = mock(AttributeContext.class);
++        when(attributeContext.getSession()).thenReturn(session);
++        when(attributeContext.getUser()).thenReturn(user);
++        when(attributeContext.getContext()).thenReturn(UserProfileContext.UPDATE_PROFILE);
++
++        when(org.isMember(user)).thenReturn(true);
++        when(org.isManaged(user)).thenReturn(false);
++        orgDomains(acme, globex);
++        orgIdentityProviders("idp-a", "idp-b");
++
++        organizations = mockStatic(Organizations.class);
++        organizations.when(() -> Organizations.resolveOrganization(session, user)).thenReturn(org);
++        organizations.when(() -> Organizations.resolveHomeBroker(any(), any())).thenReturn(List.of());
++        organizations.when(() -> Organizations.getMatchingDomain("acme.com", org)).thenReturn(acme);
++        organizations.when(() -> Organizations.getMatchingDomain("globex.com", org)).thenReturn(globex);
++
++        emailValidator = mock(EmailValidator.class);
++        emailFormatIs(true);
++        builtinValidators = mockStatic(BuiltinValidators.class);
++        builtinValidators.when(BuiltinValidators::emailValidator).thenReturn(emailValidator);
++    }
++
++    @AfterEach
++    void tearDown() {
++        organizations.close();
++        builtinValidators.close();
++    }
++
++    // ------------------------------------------------------------------ omisiones (sin validación)
++
++    @Test
++    @DisplayName("DT-3.1 org no resuelta: 0 errores y el validador de email no se invoca")
++    void orgNotResolved() {
++        arrangeManagedMismatch();
++        organizations.when(() -> Organizations.resolveOrganization(session, user)).thenReturn(null);
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++        verifyNoInteractions(emailValidator);
++    }
++
++    @Test
++    @DisplayName("DT-3.2 usuario no miembro y contexto distinto de IDP_REVIEW: 0 errores")
++    void notMemberOutsideIdpReview() {
++        arrangeManagedMismatch();
++        when(org.isMember(user)).thenReturn(false);
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++        verifyNoInteractions(emailValidator);
++    }
++
++    @Test
++    @DisplayName("DT-3.3 inputHint distinto de 'email': 0 errores aunque el valor sea un email de otro dominio")
++    void inputHintIsNotEmail() {
++        arrangeManagedMismatch();
++
++        ValidationContext ctx = validate("ana@globex.com", "firstName");
++
++        assertErrors(ctx);
++        verifyNoInteractions(emailValidator);
++    }
++
++    // ------------------------------------------------------------------ email en blanco (EP / BVA)
++
++    @Test
++    @DisplayName("EP-3.1 email null: exactamente 1 error 'Email not set'")
++    void nullEmail() {
++        ValidationContext ctx = validate(null);
++
++        assertErrors(ctx, MSG_BLANK);
++        verifyNoInteractions(emailValidator);
++    }
++
++    @Test
++    @DisplayName("BV-3.1 email vacío \"\" (longitud 0): exactamente 1 error 'Email not set'")
++    void emptyEmail() {
++        ValidationContext ctx = validate("");
++
++        assertErrors(ctx, MSG_BLANK);
++    }
++
++    @Test
++    @DisplayName("BV-3.2 email de solo espacios \"   \": exactamente 1 error 'Email not set'")
++    void whitespaceEmail() {
++        ValidationContext ctx = validate("   ");
++
++        assertErrors(ctx, MSG_BLANK);
++    }
++
++    @Test
++    @DisplayName("BV-3.3 lista de valores vacía (List.of()): 0 errores, doValidate no se ejecuta [caracterización]")
++    void emptyValueList() {
++        ValidationContext ctx = validate(List.of());
++
++        assertErrors(ctx);
++        verifyNoInteractions(emailValidator);
++    }
++
++    @Test
++    @DisplayName("EX-3.1 formato inválido: 0 errores del validador de organización; solo el del validador de email")
++    void invalidFormatDelegatesToEmailValidator() {
++        arrangeManagedMismatch();
++        emailFormatIs(false);
++
++        ValidationContext ctx = validate("ana.globex.com");
++
++        assertEquals(1, ctx.getErrors().size(), "errores totales");
++        ValidationError only = ctx.getErrors().iterator().next();
++        assertEquals("email", only.getValidatorId());
++        assertEquals(0, ctx.getErrors().stream().filter(e -> OrganizationMemberValidator.ID.equals(e.getValidatorId())).count());
++        verify(emailValidator, times(1)).validate(any(), anyString(), any(ValidationContext.class));
++    }
++
++    // ------------------------------------------------------------------ miembro fuera de IDP_REVIEW
++
++    @Test
++    @DisplayName("DT-3.4 miembro no gestionado (unmanaged): 0 errores y no se buscan sus IdP home")
++    void unmanagedMemberIsNotValidated() {
++        // arranque base: isManaged=false. Dominio que NO es de la org.
++        ValidationContext ctx = validate("ana@other.com");
++
++        assertErrors(ctx);
++        organizations.verify(() -> Organizations.resolveHomeBroker(any(), any()), never());
++    }
++
++    @Test
++    @DisplayName("DT-3.5 miembro gestionado sin IdP home: 0 errores")
++    void managedWithoutHomeBroker() {
++        arrangeManagedMismatch();
++        organizations.when(() -> Organizations.resolveHomeBroker(session, user)).thenReturn(List.of());
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.6 gestionado, dominio del email vinculado a su IdP home: 0 errores")
++    void managedDomainMatches() {
++        arrangeManagedMismatch();
++
++        ValidationContext ctx = validate("ana@acme.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.7 gestionado, dominio de la org pero de OTRO IdP: exactamente 1 error de dominio")
++    void managedDomainOfAnotherBroker() {
++        arrangeManagedMismatch();
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx, MSG_DOMAIN);
++    }
++
++    @Test
++    @DisplayName("DT-3.12 gestionado, dominio ajeno a la org: exactamente 1 error de dominio")
++    void managedForeignDomain() {
++        arrangeManagedMismatch();
++
++        ValidationContext ctx = validate("ana@other.com");
++
++        assertErrors(ctx, MSG_DOMAIN);
++    }
++
++    @Test
++    @DisplayName("DT-3.13 gestionado, IdP home sin dominios vinculados: 0 errores (sin dominios no hay restricción)")
++    void managedHomeBrokerWithoutDomains() {
++        arrangeManagedMismatch();
++        organizations.when(() -> Organizations.resolveHomeBroker(session, user)).thenReturn(List.of(idp("idp-c")));
++
++        ValidationContext ctx = validate("ana@other.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.16 gestionado, email en un dominio de la org SIN IdP: 1 error de dominio [caracterización; ver hallazgo]")
++    void managedDomainWithoutRouting() {
++        arrangeManagedMismatch();
++        OrganizationDomainModel plain = new OrganizationDomainModel("plain.com", true, null);
++        orgDomains(acme, globex, plain);
++        organizations.when(() -> Organizations.getMatchingDomain("plain.com", org)).thenReturn(plain);
++
++        ValidationContext ctx = validate("ana@plain.com");
++
++        assertErrors(ctx, MSG_DOMAIN);
++    }
++
++    // ------------------------------------------------------------------ IDP_REVIEW (flujo de broker)
++
++    @Test
++    @DisplayName("DT-3.8 IDP_REVIEW sin contexto de broker en la sesión: 0 errores")
++    void idpReviewWithoutBrokerContext() {
++        arrangeIdpReviewMismatch();
++        when(session.getAttribute(BrokeredIdentityContext.class.getName())).thenReturn(null);
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.9 IDP_REVIEW con un IdP no vinculado a la org: 0 errores")
++    void idpReviewBrokerNotLinked() {
++        arrangeIdpReviewMismatch();
++        orgIdentityProviders("idp-b");
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.10 IDP_REVIEW, IdP vinculado y dominio coincide: 0 errores")
++    void idpReviewDomainMatches() {
++        arrangeIdpReviewMismatch();
++
++        ValidationContext ctx = validate("ana@acme.com");
++
++        assertErrors(ctx);
++    }
++
++    @Test
++    @DisplayName("DT-3.11 IDP_REVIEW, IdP vinculado y dominio no coincide (usuario aún no miembro): 1 error de dominio")
++    void idpReviewDomainDoesNotMatch() {
++        arrangeIdpReviewMismatch();
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx, MSG_DOMAIN);
++    }
++
++    @Test
++    @DisplayName("DT-3.14 IDP_REVIEW, IdP vinculado pero sin dominios para ese IdP: 0 errores")
++    void idpReviewLinkedBrokerWithoutDomains() {
++        arrangeIdpReviewMismatch();
++        orgDomains(globex);
++
++        ValidationContext ctx = validate("ana@globex.com");
++
++        assertErrors(ctx);
++    }
++
++    // ------------------------------------------------------------------ usuario nulo (p. ej. registro)
++
++    @Test
++    @DisplayName("DT-3.15 usuario null (registro), org resuelta, dominio ajeno: 0 errores (no se valida dominio)")
++    void nullUserForeignDomain() {
++        arrangeNullUser();
++
++        ValidationContext ctx = validate("ana@other.com");
++
++        assertErrors(ctx);
++        verify(emailValidator, times(1)).validate(any(), anyString(), any(ValidationContext.class));
++    }
++
++    @Test
++    @DisplayName("EP-3.4 usuario null (registro), org resuelta, email en blanco: 1 error 'Email not set'")
++    void nullUserBlankEmail() {
++        arrangeNullUser();
++
++        ValidationContext ctx = validate("");
++
++        assertErrors(ctx, MSG_BLANK);
++    }
++
++    // ------------------------------------------------------------------ isSupported (feature flag)
++
++    @Test
++    @DisplayName("EP-3.2 feature ORGANIZATION deshabilitada: isSupported es false")
++    void notSupportedWhenFeatureDisabled() {
++        try (MockedStatic<Profile> profile = mockStatic(Profile.class)) {
++            profile.when(() -> Profile.isFeatureEnabled(Feature.ORGANIZATION)).thenReturn(false);
++            assertFalse(validator.isSupported(null));
++        }
++    }
++
++    @Test
++    @DisplayName("EP-3.3 feature ORGANIZATION habilitada: isSupported es true")
++    void supportedWhenFeatureEnabled() {
++        try (MockedStatic<Profile> profile = mockStatic(Profile.class)) {
++            profile.when(() -> Profile.isFeatureEnabled(Feature.ORGANIZATION)).thenReturn(true);
++            assertTrue(validator.isSupported(null));
++        }
++    }
++
++    @Test
++    @DisplayName("EP-3.5 getId identifica al validador como 'organization-member-validator' (el mismo id que llevan sus errores)")
++    void idOfTheValidator() {
++        assertEquals("organization-member-validator", validator.getId());
++        assertEquals(OrganizationMemberValidator.ID, validator.getId());
++    }
++
++    // ================================================================== arranques
++
++    /** Gestionado con IdP home idp-a: un email @globex.com (dominio de idp-b) produce el error de dominio. */
++    private void arrangeManagedMismatch() {
++        when(org.isManaged(user)).thenReturn(true);
++        organizations.when(() -> Organizations.resolveHomeBroker(session, user)).thenReturn(List.of(idp("idp-a")));
++    }
++
++    /** IDP_REVIEW por idp-a, usuario aún NO miembro: un email @globex.com produce el error de dominio. */
++    private void arrangeIdpReviewMismatch() {
++        when(attributeContext.getContext()).thenReturn(UserProfileContext.IDP_REVIEW);
++        when(org.isMember(user)).thenReturn(false);
++        BrokeredIdentityContext brokerContext = mock(BrokeredIdentityContext.class);
++        when(brokerContext.getIdpConfig()).thenReturn(idp("idp-a"));
++        when(session.getAttribute(BrokeredIdentityContext.class.getName())).thenReturn(brokerContext);
++    }
++
++    /** Registro: no hay usuario todavía; la org se resuelve por la sesión. */
++    private void arrangeNullUser() {
++        when(attributeContext.getUser()).thenReturn(null);
++        when(attributeContext.getContext()).thenReturn(UserProfileContext.REGISTRATION);
++        organizations.when(() -> Organizations.resolveOrganization(session, null)).thenReturn(org);
++    }
++
++    private void orgDomains(OrganizationDomainModel... domains) {
++        when(org.getDomains()).thenAnswer(i -> Stream.of(domains));
++    }
++
++    private void orgIdentityProviders(String... aliases) {
++        when(org.getIdentityProviders()).thenAnswer(i -> Stream.of(aliases).map(OrganizationMemberValidatorTest::idp));
++    }
++
++    private void emailFormatIs(boolean valid) {
++        when(emailValidator.validate(any(), anyString(), any(ValidationContext.class))).thenAnswer(inv -> {
++            ValidationContext ctx = inv.getArgument(2);
++            if (!valid) {
++                ctx.addError(new ValidationError(EmailValidator.ID, inv.getArgument(1), EmailValidator.MESSAGE_INVALID_EMAIL));
++            }
++            return ctx;
++        });
++    }
++
++    private static IdentityProviderModel idp(String alias) {
++        IdentityProviderModel model = new IdentityProviderModel();
++        model.setAlias(alias);
++        return model;
++    }
++
++    // ================================================================== estímulo y oráculo
++
++    private ValidationContext validate(Object value) {
++        return validate(value, EMAIL);
++    }
++
++    private ValidationContext validate(Object value, String inputHint) {
++        UserProfileAttributeValidationContext ctx = new UserProfileAttributeValidationContext(attributeContext);
++        validator.validate(value, inputHint, ctx, ValidatorConfig.EMPTY);
++        return ctx;
++    }
++
++    /**
++     * Oráculo: el contexto tiene EXACTAMENTE los errores indicados (en orden), todos del validador de organización
++     * y sobre el atributo email. Sin mensajes = ningún error.
++     */
++    private static void assertErrors(ValidationContext ctx, String... expectedMessages) {
++        List<String> actual = ctx.getErrors().stream()
++                .map(e -> e.getValidatorId() + "|" + e.getInputHint() + "|" + e.getMessage())
++                .toList();
++        List<String> expected = Stream.of(expectedMessages)
++                .map(m -> OrganizationMemberValidator.ID + "|" + EMAIL + "|" + m)
++                .toList();
++        assertEquals(expected, actual, "errores del contexto de validación");
++    }
++}

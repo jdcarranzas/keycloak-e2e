@@ -34,3 +34,14 @@ terraform.rc
 platform/gameday/.cpus-*.json
 platform/backups/
 *.dump
+
+# Keycloak sources fetched by scripts/fetch-keycloak.sh (never versioned)
+/.keycloak/
+
+# Tool caches
+__pycache__/
+node_modules/
+.pytest_cache/
+
+# Suite outputs (runs are not versioned, see docs/PROCEDENCIA.md)
+verification/*/results/
