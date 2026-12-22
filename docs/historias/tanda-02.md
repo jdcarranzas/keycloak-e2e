@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; se para a revisar antes de KC-11. Decisiones R1–R7 abajo.
+**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 en revisión. Decisiones R1–R7 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -132,12 +132,16 @@ entrega, más `EX-5.7`, propio de 26.8.4. Mutación en los métodos bajo contrat
 sistema sin defectos.
 
 **Criterios de aceptación**
-- [ ] `docs/DEFECTOS.md` (hoy solo H-8): identificador único para los de D2, D3 y D4. Se unen los repetidos (`D2:H-1` y `D3:H-2`
+- [x] `docs/DEFECTOS.md` (hoy solo H-8): identificador único para los de D2, D3 y D4. Se unen los repetidos (`D2:H-1` y `D3:H-2`
       son el mismo).
-- [ ] Cada uno con reproducción, nivel que lo detecta, severidad, versión donde se vio y estado en `26.8.4`.
-- [ ] Los tests que los destapan se marcan como fallo esperado **estricto** en `verification/expected-failures.tsv`: si uno pasa,
+- [x] Cada uno con reproducción, nivel que lo detecta, severidad, versión donde se vio y estado en `26.8.4`.
+- [x] Los tests que los destapan se marcan como fallo esperado **estricto** en `verification/expected-failures.tsv`: si uno pasa,
       el CI falla (mecanismo de KC-06).
 - [ ] Se busca si ya están reportados en Keycloak. Los de seguridad siguen su política de divulgación y no se publican antes.
+
+**Avance (2026-12-22):** 15 defectos abiertos, 2 diferencias de versión y 4 comportamientos en verde a propósito. `just lint` comprueba que
+`DEFECTOS.md` y `expected-failures.tsv` coincidan. La búsqueda en Keycloak está hecha. La última casilla sigue abierta por `D4-H3`: es de
+seguridad, ya era público en la evidencia de D3 y D4, y no consta que se haya reportado a Keycloak.
 
 **Fuera de alcance:** enviar parches a Keycloak. **Depende de:** KC-08, KC-09, KC-10.
 
@@ -169,6 +173,8 @@ del curso.
       `init-state down`. El HAProxy de la plataforma no lo tiene. Se reproduce con `docker kill` y reinicio, y se corrige si falla.
 - [ ] **Liveness o readiness:** la plataforma usa `/health/live` (si cae la BD, readiness saca las dos réplicas); D4 usa
       `/health/ready` y el realm. ADR con una sola política, probada con BD caída y con réplica arrancando.
+- [ ] ***Health check* de la réplica (`KC9-H1`):** el *health check* de la plataforma acepta cualquier `"UP"` de `/health/ready` aunque el
+      estado general sea DOWN. Se reproduce, se corrige y se prueba en el despliegue progresivo.
 - [ ] **Fuerza bruta:** la protección queda activa en los realms que crea la plataforma, con su costo escrito (el dueño puede quedar
       fuera 61 s).
 - [ ] **Un solo SLO:** la plataforma mide 95 % ≤ 250 ms y 99.5 % sin 5xx en el servidor; D4, p95 < 250 ms y errores < 0.1 % en el

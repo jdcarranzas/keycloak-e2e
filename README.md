@@ -64,6 +64,9 @@ Deployment with Terraform and day-2 operation: `platform/deploy/DESPLIEGUE.md` a
 The figures in `verification/` were measured on the `999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical: they are not
 figures of the deployed image.
 
+There are **15 known open defects** (10 in Keycloak, 5 in the platform or in Keycloak's documentation), all in
+[`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
+
 ## Project status
 
 Batch 01 is done: one repo, one version, one CI that publishes the image. Next: run the four levels against that image
