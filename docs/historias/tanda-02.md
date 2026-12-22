@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). Primer bloque: KC-08 y KC-09; después se para a revisar. Decisiones R1–R7 abajo.
+**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; se para a revisar antes de KC-11. Decisiones R1–R7 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -108,15 +108,19 @@ integración 42 PASS y 12 FAIL esperados, 642 s).
 en el repo.
 
 **Criterios de aceptación**
-- [ ] `just verify-component` descarga el código del tag `26.8.4` con `fetch-keycloak.sh <commit>`, aplica el parche y corre los
+- [x] `just verify-component` descarga el código del tag `26.8.4` con `fetch-keycloak.sh <commit>`, aplica el parche y corre los
       tiers de datos, lógica, API y UI. Solo compila `services`; los demás módulos son los artefactos oficiales `26.8.4` de Maven
       Central, con versión exacta, sin SNAPSHOT ni rangos y con checksum verificado (criterio cambiado por Juan el 2026-12-22,
       ADR-0003; antes pedía el árbol completo).
-- [ ] Si el parche no aplica en `26.8.4`, se documenta cada ajuste. Si el costo no se justifica, D1 se queda en `d22c7c58` y se
+- [x] Si el parche no aplica en `26.8.4`, se documenta cada ajuste. Si el costo no se justifica, D1 se queda en `d22c7c58` y se
       rotula así (decisión en ADR).
-- [ ] Workflow aparte, manual y programado, con caché de Maven y pnpm. No bloquea PRs: la primera compilación tomó 12 min 42 s en
+- [x] Workflow aparte, manual y programado, con caché de Maven y pnpm. No bloquea PRs: la primera compilación tomó 12 min 42 s en
       una máquina de 32 CPU.
-- [ ] JaCoCo y PIT se publican como artefactos, con el alcance dicho junto a la cifra.
+- [x] JaCoCo y PIT se publican como artefactos, con el alcance dicho junto a la cifra.
+
+**Cierre (2026-12-22):** PR #12. Tabla en `verification/component/evidence/KC-10-fuentes-26.8.4.md`: 114 de 114 casos comparables con la
+entrega, más `EX-5.7`, propio de 26.8.4. Mutación en los métodos bajo contrato: 61 de 63 con los tests originales y 62 de 63 con
+`EX-5.7`. Este nivel prueba el código fuente del tag 26.8.4, no la imagen publicada.
 
 **Depende de:** KC-09.
 

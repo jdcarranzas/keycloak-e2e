@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "41 5 * * 3"
-  push:  # TEMPORARY: removed before the merge
-    branches: [kc-10-component-suite]
 permissions:
   contents: read
 jobs:

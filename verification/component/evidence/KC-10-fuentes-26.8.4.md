@@ -68,4 +68,14 @@ También fallan, como deben, las reglas de Maven: una versión distinta de 26.8.
 
 ## En GitHub
 
-@@GITHUB@@
+`verify-component.yml`, manual y semanal (miércoles; `verify.yml` corre los lunes). No corre en PRs. Un job por grupo:
+
+| Job | Sin caché ([51145537002](https://github.com/jdcarranzas/keycloak-e2e/actions/runs/51145537002)) | Con caché ([51146175710](https://github.com/jdcarranzas/keycloak-e2e/actions/runs/51146175710)) | Resultado |
+|---|---|---|---|
+| `datos` | 35 s | 44 s (no usa caché) | 42 PASS |
+| `java` | 70 s | 41 s | 61 PASS; mutación 61 / 63 y 62 / 63 |
+| `ui` | 57 s | 41 s | 12 PASS |
+
+Los tiempos son de la suite, sin la descarga de las fuentes ni la preparación del job. Estas dos corridas salieron de un disparador
+temporal en la rama, que se quitó antes de fusionar. Los artefactos `verify-component-*` llevan los reportes de JaCoCo y PIT con
+`alcance.md`, que también aparece en el resumen de la corrida.
