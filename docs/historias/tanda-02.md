@@ -18,8 +18,8 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
   la tanda termina cuando ninguna suite lee esas claves y se borran de `versions.env`.
 - **Imagen de `prod`.** `environments/prod.tfvars` despliega `ghcr.io/jdcarranzas/devops-grupo-3:sha-a3676e7`, la imagen del repo de
   origen. KC-08 necesita la imagen que publica este repo (KC-07).
-- **Versión de Keycloak.** `26.8.0` tiene una CVE crítica con corrección (CVE-2026-114938) y sin excepción; `26.8.4` (2026-12-21) no
-  tiene críticas. Decidir antes de KC-07 (gate `scan`): cambia el tag de KC-10 y la referencia de D3.
+- **Versión de Keycloak: `26.8.4`** (ADR-0002, 2026-12-22). Reemplazó a `26.8.0` por la CVE crítica CVE-2026-114938; 0 críticas
+  y `.trivyignore` eliminado. El `kc-schema` de D1 ya crea el esquema con 26.8.4.
 - **Árbol de Keycloak por commit.** `scripts/fetch-keycloak.sh` trae `services` y `js` en modo disperso; `.` trae el árbol completo
   (D1 lo necesita para compilar). El `openapi.json` que regeneró el equipo no está en el parche: el lado consumidor regenera
   `keycloak-admin-client/src/generated` con Kiota desde el `openapi.json` del commit (ver `scripts/contract-consumer.sh`).
@@ -69,9 +69,9 @@ un montaje parecido.
 en el repo.
 
 **Criterios de aceptación**
-- [ ] `just verify-component` descarga el código del tag elegido (`26.8.0` o el que salga de la decisión de CVE) con
+- [ ] `just verify-component` descarga el código del tag `26.8.4` con
       `fetch-keycloak.sh <commit> .`, aplica el parche y corre los tiers de datos, lógica, API y UI.
-- [ ] Si el parche no aplica en `26.8.0`, se documenta cada ajuste. Si el costo no se justifica, D1 se queda en `d22c7c58` y se
+- [ ] Si el parche no aplica en `26.8.4`, se documenta cada ajuste. Si el costo no se justifica, D1 se queda en `d22c7c58` y se
       rotula así (decisión en ADR).
 - [ ] Workflow aparte, manual y programado, con caché de Maven y pnpm. No bloquea PRs: la primera compilación tomó 12 min 42 s en
       una máquina de 32 CPU.
@@ -89,7 +89,7 @@ sistema sin defectos.
 **Criterios de aceptación**
 - [ ] `docs/DEFECTOS.md` (hoy solo H-8): identificador único para los de D2, D3 y D4. Se unen los repetidos (`D2:H-1` y `D3:H-2`
       son el mismo).
-- [ ] Cada uno con reproducción, nivel que lo detecta, severidad, versión donde se vio y estado en `26.8.0`.
+- [ ] Cada uno con reproducción, nivel que lo detecta, severidad, versión donde se vio y estado en `26.8.4`.
 - [ ] Los tests que los destapan se marcan como fallo esperado **estricto** en `verification/expected-failures.tsv`: si uno pasa,
       el CI falla (mecanismo de KC-06).
 - [ ] Se busca si ya están reportados en Keycloak. Los de seguridad siguen su política de divulgación y no se publican antes.

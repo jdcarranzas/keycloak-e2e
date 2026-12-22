@@ -175,8 +175,10 @@ de D1–D4 llegan en la tanda 02. Linux sin root verificado aquí.
 
 - **D1 · Repo nuevo** `jdcarranzas/keycloak-e2e`, perfil service. Se crea **privado**; Juan lo hace público después de revisar KC-03.
 - **D2 · Desde cero, sin historial.** Se importa una foto de cada origen con su procedencia (commit y fecha).
-- **D3 · Keycloak `26.8.0` oficial en todo**, la que ya se despliega. Digest registrado en la entrega 1, a verificar en KC-04:
-  `sha256:27b3230fbabb8c9ff3c66c864cf09dcd8a41aca82e5100679d109ef0eeb05741`. Las cifras medidas en `d22c7c58` son históricas.
+- **D3 · Keycloak `26.8.4` oficial en todo** (2026-12-22, [ADR-0002](../adr/0002-keycloak-26-8-4.md)): `26.8.0` tenía la CVE
+  crítica CVE-2026-114938 con corrección y aún no había mediciones sobre ella. Digest del índice en quay.io:
+  `sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504`. Las cifras medidas en `d22c7c58` son históricas.
+  *(Decisión original del 2026-12-21: `26.8.0`, digest `sha256:27b3230f…`; ver ADR-0001.)*
 - **D4 · Sin despliegue automático al equipo de Juan** ni runners propios. Lo reemplaza el despliegue efímero (KC-14); `prod` local se
   aplica a mano.
 - **D5 · Se publica el trabajo, sin nombres de terceros.** El repo no contiene nombres, correos ni cuentas de otros integrantes. El
