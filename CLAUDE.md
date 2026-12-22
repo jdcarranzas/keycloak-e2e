@@ -3,7 +3,7 @@
 Plataforma de identidad con Keycloak, de punta a punta: **una sola imagen** se construye, se verifica en cuatro niveles
 (componente, integración, sistema y atributos de calidad), se despliega con Terraform y se opera con SLOs y GameDay.
 
-**Estado:** tanda 01 aprobada. Las decisiones D1–D6 están en `docs/historias/tanda-01.md`.
+**Estado:** tanda 01 cerrada; sigue la 02. Las decisiones D1–D6 están en `docs/historias/tanda-01.md`.
 
 ## De dónde sale
 

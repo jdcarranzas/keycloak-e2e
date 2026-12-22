@@ -63,9 +63,9 @@ Write-Check (Test-Path $env:TF_STATE_DIR) "TF_STATE_DIR = $env:TF_STATE_DIR" "No
 # Solo los commits de main tienen imagen publicada por el CI: KC_IMAGE se arma con el
 # último commit de origin/main, sin importar en qué rama se esté trabajando.
 git -C $repoRoot fetch origin main --quiet 2>$null
-$sha = git -C $repoRoot rev-parse --short=7 origin/main 2>$null
+$sha = git -C $repoRoot rev-parse origin/main 2>$null
 $branch = git -C $repoRoot rev-parse --abbrev-ref HEAD 2>$null
-$env:KC_IMAGE = "ghcr.io/jdcarranzas/devops-grupo-3:sha-$sha"
+$env:KC_IMAGE = "ghcr.io/jdcarranzas/keycloak-e2e:$sha"
 Write-Host "  [INFO]  Rama actual '$branch'; KC_IMAGE = $env:KC_IMAGE (último commit de origin/main)" -ForegroundColor Yellow
 
 if ($ok) { Write-Host "`nListo. Siguiente paso: ver deploy/OPERACION.md`n" -ForegroundColor Green }

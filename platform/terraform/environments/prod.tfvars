@@ -1,6 +1,6 @@
 # Ambiente "productivo": imagen ya escaneada y publicada por el CI en GHCR
 # (tag inmutable por commit), más recursos y 2 réplicas detrás de HAProxy.
-# El pipeline de despliegue sobrescribe keycloak_image con el commit de main.
+# deploy.ps1 -Image la sobrescribe para desplegar otro commit de main.
 # Secretos: NO van aquí -> TF_VAR_db_password y TF_VAR_keycloak_admin_password
 
 environment = "prod"
@@ -11,7 +11,7 @@ backend_subnet  = "172.30.21.0/24"
 db_memory_mb = 1024
 db_cpus      = "1.0"
 
-keycloak_image             = "ghcr.io/jdcarranzas/devops-grupo-3:sha-a3676e7"
+keycloak_image             = "ghcr.io/jdcarranzas/keycloak-e2e:9721d5e8fcb762347c36c47a5c6d08e5011c93a5"
 keycloak_build_from_source = false
 
 keycloak_replicas  = 2
