@@ -64,6 +64,8 @@ services:
         condition: service_started
     healthcheck:
       # Listo = sirve el realm importado, no /health/ready (D3, D-5).
+      # raw HTTP request on one line; the \r\n escapes must stay inside one string
+      # yamllint disable-line rule:line-length
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/team-f HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -1 <&3 | grep -q ' 200'"]
       interval: 5s
       timeout: 5s

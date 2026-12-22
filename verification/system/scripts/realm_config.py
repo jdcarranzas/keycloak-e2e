@@ -9,6 +9,7 @@
 No es un test: es la "mano" que rompe algo a propósito y lo restaura. Corre dentro del contenedor
 system-tests (BASE_URL=http://keycloak:8080) o en el host (BASE_URL=http://localhost:18080).
 """
+
 import json
 import os
 import sys
@@ -20,15 +21,18 @@ REALM = os.environ.get("REALM", "team-f")
 
 
 def token():
-    raw = requests.post(f"{BASE_URL}/realms/master/protocol/openid-connect/token", timeout=15, data={
-        "grant_type": "password", "client_id": "admin-cli", "username": "admin", "password": "admin"})
+    raw = requests.post(
+        f"{BASE_URL}/realms/master/protocol/openid-connect/token",
+        timeout=15,
+        data={"grant_type": "password", "client_id": "admin-cli", "username": "admin", "password": "admin"},
+    )
     raw.raise_for_status()
     return {"Authorization": f"Bearer {raw.json()['access_token']}"}
 
 
 def main(action, *pairs):
     url = f"{BASE_URL}/admin/realms/{REALM}"
-    if action == "client":                       # client <clientId> get|set ...
+    if action == "client":  # client <clientId> get|set ...
         client_id, action, pairs = pairs[0], pairs[1], pairs[2:]
         found = requests.get(f"{url}/clients", params={"clientId": client_id}, headers=token(), timeout=15).json()
         url = f"{url}/clients/{found[0]['id']}"
@@ -39,7 +43,10 @@ def main(action, *pairs):
                 realm[key] = json.loads(value)
             response = requests.put(url, headers=token(), json=realm, timeout=15)
             after = requests.get(url, headers=token(), timeout=15).json()
-            print(f"PUT {response.status_code} -> " + json.dumps({p.split('=')[0]: after.get(p.split('=')[0]) for p in pairs}))
+            print(
+                f"PUT {response.status_code} -> "
+                + json.dumps({p.split("=")[0]: after.get(p.split("=")[0]) for p in pairs})
+            )
             return 0 if response.status_code == 204 else 1
         print(json.dumps({k: realm.get(k) for k in pairs}))
         return 0

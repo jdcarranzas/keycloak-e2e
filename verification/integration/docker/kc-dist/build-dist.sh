@@ -94,7 +94,7 @@ done
 step "fin de línea de los scripts de arranque en la copia"
 for f in "$WORK/quarkus/dist/src/main/content/bin/kc.sh" "$WORK/integration/client-cli/admin-cli/src/main/bin/kcadm.sh"; do
   if grep -q $'\r' "$f"; then echo "ERROR CRLF en $f"; exit 4; fi
-  echo "LF ok: ${f#$WORK/}"
+  echo "LF ok: ${f#"$WORK"/}"
 done
 
 step "mvn install de quarkus/deployment + quarkus/dist con dependencias (-am), sin tests"

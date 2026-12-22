@@ -20,6 +20,7 @@ dir="results/s2-consumidor/${run}${exp:+-${exp}}"
 mkdir -p "$dir"
 
 client_src="${KEYCLOAK_SRC:-../../.keycloak/src}/js/libs/keycloak-admin-client/src/resources/organizations.ts"
+# shellcheck disable=SC2329 # called from the EXIT trap
 restore() {
   if [ -f "${dir}/organizations.ts.orig" ]; then
     cp "${dir}/organizations.ts.orig" "$client_src" && rm "${dir}/organizations.ts.orig"

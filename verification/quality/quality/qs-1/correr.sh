@@ -7,7 +7,7 @@
 # Exit: 0 PASS · 1 FAIL · 3 INCONCLUSO.
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 escenario=${1:?qs-1 | qs-2}
 etiqueta=${2:?nombre de la corrida}
 shift 2

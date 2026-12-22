@@ -1,8 +1,28 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportOptionalMemberAccess=false
 """Mapa método de test Java -> ID(s) de caso, leído de los @DisplayName y de las fuentes @MethodSource.
 Uso como módulo: from java_ids import mapa  (o ejecutar para imprimirlo)."""
-import re, glob, os
-RAIZ = os.path.join(os.path.dirname(__file__), "..", "..", "keycloak", "services", "src", "test", "java", "org", "keycloak", "organization")
+
+import re
+import glob
+import os
+
+RAIZ = os.path.join(
+    os.path.dirname(__file__),
+    "..",
+    "..",
+    "keycloak",
+    "services",
+    "src",
+    "test",
+    "java",
+    "org",
+    "keycloak",
+    "organization",
+)
 ID = r"(?:EP|EX|BV|DT|ST)-\d+\.\d+"
+
 
 def mapa():
     m = {}
@@ -19,6 +39,7 @@ def mapa():
         for dn, meth in re.findall(r'@DisplayName\("(' + ID + r')(?:[^"\\]|\\.)*"\)\s*void (\w+)\(', src):
             m[(cls, meth, None)] = dn
     return m
+
 
 if __name__ == "__main__":
     for k, v in sorted(mapa().items(), key=lambda kv: kv[1]):

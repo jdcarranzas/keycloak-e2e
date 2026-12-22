@@ -1,4 +1,5 @@
 """F2 Gestionar los dominios de una organización: FR-04, FR-05, FR-06, por la Admin REST."""
+
 import pytest
 
 from conftest import new_suffix
@@ -44,16 +45,20 @@ def _parts(count, s):
 
 
 @pytest.mark.fr("FR-06")
-@pytest.mark.parametrize("domain_template, accepted", [
-    ("*.d{s}.test", True),                 # T19 comodín con 2 partes base: límite válido
-    ("*.test", False),                     # T20 comodín sobre un TLD solo (1 parte base)
-    ("sub.*.d{s}.test", False),            # T21 comodín que no está al inicio
-    ("*.*.d{s}.test", False),              # T22 comodín repetido
-    ("10", True),                          # T23 10 partes: límite superior
-    ("11", False),                         # T24 11 partes: sobre el límite
-    ("*9", True),                          # T24b comodín + 9 partes base (10 con el '*'): válido
-    ("*11", False),                        # T24c comodín + 11 partes base: sobre el límite
-], ids=["T19", "T20", "T21", "T22", "T23", "T24", "T24b", "T24c"])
+@pytest.mark.parametrize(
+    "domain_template, accepted",
+    [
+        ("*.d{s}.test", True),  # T19 comodín con 2 partes base: límite válido
+        ("*.test", False),  # T20 comodín sobre un TLD solo (1 parte base)
+        ("sub.*.d{s}.test", False),  # T21 comodín que no está al inicio
+        ("*.*.d{s}.test", False),  # T22 comodín repetido
+        ("10", True),  # T23 10 partes: límite superior
+        ("11", False),  # T24 11 partes: sobre el límite
+        ("*9", True),  # T24b comodín + 9 partes base (10 con el '*'): válido
+        ("*11", False),  # T24c comodín + 11 partes base: sobre el límite
+    ],
+    ids=["T19", "T20", "T21", "T22", "T23", "T24", "T24b", "T24c"],
+)
 def test_domain_shape_rules(api, unique, domain_template, accepted):
     s = new_suffix()
     if domain_template.lstrip("*").isdigit():

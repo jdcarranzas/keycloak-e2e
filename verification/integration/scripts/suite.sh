@@ -35,6 +35,7 @@ fi
 t0=$(date +%s)
 set +e
 # EXTRA_MVN: argumentos adicionales (p. ej. -Dcontract=… para los experimentos E2.x de S2).
+# shellcheck disable=SC2086 # EXTRA_MVN holds several Maven flags; splitting is intended
 docker compose run --rm it mvn -B test -Dgroups="${suite}" -Dsuite="${suite}" -Drun.id="${run}" \
   ${exp:+-Dexperiment="${exp}"} ${EXTRA_MVN:-} 2>&1 | tee -a "$out"
 mvn_rc=${PIPESTATUS[0]}

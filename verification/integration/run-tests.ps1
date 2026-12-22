@@ -124,7 +124,9 @@ function Read-JUnit([string]$suite, [string[]]$files) {
   }
 }
 
-function Test-Leftovers([string]$suite) {
+function Test-Leftovers {
+  [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Checks for any leftover containers and networks of a suite (plural on purpose)')]
+  param([string]$suite)
   $left = ""
   for ($i = 0; $i -lt 30; $i++) {
     $left = (& docker ps -aq --filter "label=$label") -join " "

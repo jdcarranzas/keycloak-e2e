@@ -4,6 +4,7 @@ Oráculo de "se rechaza y no se crea nada" (FR-02, FR-03): respuesta 4xx de rech
 mensaje de error, y el sistema no lista ninguna organización con ese nombre. El código exacto no está
 especificado en la documentación, así que el test acepta ambos (ver evidence/requisitos-REQ-02.md).
 """
+
 import pytest
 
 from conftest import new_suffix
@@ -25,7 +26,7 @@ def test_t01_name_only_creates_an_enabled_org_with_alias_from_name(api, unique):
     assert response.status == 201
     org = api.org(response.created_id).body
     assert (org["name"], org["alias"], org["enabled"]) == (name, name, True)
-    assert api.find_org(name)["id"] == response.created_id                # aparece en la lista
+    assert api.find_org(name)["id"] == response.created_id  # aparece en la lista
 
 
 @pytest.mark.fr("FR-01")
@@ -39,7 +40,7 @@ def test_t02_every_optional_field_is_stored(api, unique, unique_domain):
 
 
 @pytest.mark.fr("FR-02")
-@pytest.mark.parametrize("name", ["", "   "], ids=["T03", "T04"])   # vacío / en blanco
+@pytest.mark.parametrize("name", ["", "   "], ids=["T03", "T04"])  # vacío / en blanco
 def test_blank_names_are_rejected(api, name):
     before = api.org_count()
     response = api.create_org(name, alias=f"alias-{new_suffix()}")
@@ -61,15 +62,19 @@ def test_t05_a_duplicated_name_is_rejected(api, unique):
 # Partición de equivalencia del alias (FR-03): clases inválidas (espacio ASCII, control, barra
 # invertida, '*' reservado) y válidas ('*' dentro, '/' y ':', Unicode por compatibilidad).
 @pytest.mark.fr("FR-03")
-@pytest.mark.parametrize("alias_template, accepted", [
-    ("acme corp-{s}", False),     # T06 espacio ASCII
-    ("acme\\corp-{s}", False),    # T07 barra invertida
-    ("acme\tcorp-{s}", False),    # T08 carácter de control
-    ("*", False),                 # T09 '*' solo: reservado
-    ("acme*corp-{s}", True),      # T10 '*' dentro del alias
-    ("acme/corp:eu-{s}", True),   # T11 '/' y ':' permitidos
-    ("ácme-ñandú-{s}", True),     # T12 Unicode (compatibilidad)
-], ids=["T06", "T07", "T08", "T09", "T10", "T11", "T12"])
+@pytest.mark.parametrize(
+    "alias_template, accepted",
+    [
+        ("acme corp-{s}", False),  # T06 espacio ASCII
+        ("acme\\corp-{s}", False),  # T07 barra invertida
+        ("acme\tcorp-{s}", False),  # T08 carácter de control
+        ("*", False),  # T09 '*' solo: reservado
+        ("acme*corp-{s}", True),  # T10 '*' dentro del alias
+        ("acme/corp:eu-{s}", True),  # T11 '/' y ':' permitidos
+        ("ácme-ñandú-{s}", True),  # T12 Unicode (compatibilidad)
+    ],
+    ids=["T06", "T07", "T08", "T09", "T10", "T11", "T12"],
+)
 def test_alias_characters(api, unique, alias_template, accepted):
     name = unique("alias")
     alias = alias_template.format(s=name[-8:])
@@ -84,9 +89,9 @@ def test_alias_characters(api, unique, alias_template, accepted):
 
 @pytest.mark.fr("FR-03")
 def test_t13_a_name_with_forbidden_characters_needs_an_alias(api, unique):
-    name = unique("Acme Corp")              # tiene un espacio: no sirve como alias
+    name = unique("Acme Corp")  # tiene un espacio: no sirve como alias
     before = api.org_count()
-    response = api.create_org(name)         # sin alias
+    response = api.create_org(name)  # sin alias
     assert_rejected_and_nothing_created(api, response, name, before)
 
 

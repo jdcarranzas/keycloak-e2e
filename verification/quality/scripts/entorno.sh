@@ -19,8 +19,10 @@ for id in $ids; do
   echo "$(docker inspect "$id" --format '{{.Name}}') $(printf '%s ' "${archivos[@]##*[\\/]}")"
 done
 echo "--- contenedores: imagen, id, límites"
+# shellcheck disable=SC2086 # several container ids; splitting is intended
 docker inspect $ids --format '{{.Name}} {{.Config.Image}} {{.Image}} nanocpus={{.HostConfig.NanoCpus}} memoria={{.HostConfig.Memory}}'
 echo "--- comando de Keycloak"
+# shellcheck disable=SC2046 # several container ids; splitting is intended
 docker inspect $(docker compose ps -q keycloak) --format '{{.Name}} {{json .Config.Cmd}}'
 echo "--- otros contenedores encendidos en la máquina (compiten por CPU)"
 docker ps --format '{{.Names}}' | grep -v '^team-f-delivery4-' || echo "ninguno"

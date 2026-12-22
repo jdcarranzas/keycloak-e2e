@@ -12,7 +12,7 @@
 #
 # Exit: 0 todo PASS · 1 algún FAIL · 3 todo INCONCLUSO (el sistema no estaba disponible) · otro: error.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 LABEL=""
 if [[ "${1:-}" == "--label" ]]; then LABEL="-$2"; shift 2; fi
@@ -43,4 +43,4 @@ fi
 echo "exit=$rc" >> "$OUT/entorno.txt"
 echo
 echo "Resultados: $OUT  (exit $rc)"
-exit $rc
+exit "$rc"

@@ -1,0 +1,9 @@
+# Ruff for `just format` and `just lint` (KC-05).
+target-version = "py312"
+line-length = 120
+
+[lint.per-file-ignores]
+# Analysis and course-document scripts of the deliveries: one-line helpers (E731 lambda, E701/E702 several statements on
+# one line, E741 short loop names such as `l`). Rewriting them changes no behaviour and only adds churn to imported code.
+"verification/*/scripts/*.py" = ["E731", "E701", "E702", "E741"]
+"verification/quality/quality/**/*.py" = ["E731", "E701", "E702", "E741"]

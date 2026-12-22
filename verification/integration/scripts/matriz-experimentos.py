@@ -1,14 +1,24 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportOptionalMemberAccess=false
 """Matriz test × corrida a partir de los veredictos.txt de cada corrida (evidencia de "cada test se vio fallar").
 
     python scripts/matriz-experimentos.py <suite> <corrida-intacta-1> [<corrida-intacta-2> …] > results/<suite>/matriz-experimentos.txt
 
 Columnas: las corridas intactas indicadas + todas las results/<suite>/2*-E* (experimentos).
 """
-import glob, os, re, sys
+
+import glob
+import os
+import re
+import sys
 
 suite, intactas = sys.argv[1], sys.argv[2:]
 runs = [(f"intacta-{i + 1}", p) for i, p in enumerate(intactas)]
-exps = sorted(glob.glob(f"results/{suite}/2*-E*"), key=lambda p: [int(x) for x in re.search(r"E([0-9.]+)$", p).group(1).split(".")])
+exps = sorted(
+    glob.glob(f"results/{suite}/2*-E*"),
+    key=lambda p: [int(x) for x in re.search(r"E([0-9.]+)$", p).group(1).split(".")],
+)
 runs += [(re.search(r"(E[0-9.]+)$", p).group(1), p.replace(os.sep, "/")) for p in exps]
 VERD = {"PASS", "FAIL", "ERROR", "SKIP"}
 data, order = {}, []

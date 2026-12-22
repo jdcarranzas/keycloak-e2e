@@ -1,0 +1,72 @@
+# One command for what CI checks (STANDARD.md §3, stages 1-6). Every tool runs in a container pinned in versions.env or in
+# tools/*.Dockerfile, so Windows (Git Bash) and Linux run the same thing. Needs: bash, git, docker, just.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash", "-euo", "pipefail", "-c"]
+set dotenv-load := false
+
+tool := "bash scripts/tool.sh"
+env := ". scripts/versions.sh"
+py := "keycloak-e2e/tools-python:local"
+node := "keycloak-e2e/tools-node:local"
+pwsh := "keycloak-e2e/tools-pwsh:local"
+java := "keycloak-e2e/tools-java:local"
+
+# Java formatted with google-java-format (AOSP, 4 spaces like Keycloak). component/tests/java is excluded: it is a byte-identical
+# copy of the tests that keycloak-tests.patch adds to Keycloak, and it follows Keycloak's own style.
+java_files := "git ls-files 'verification/integration/it/*.java'"
+
+default:
+    @just --list
+
+# Stages 1-5, the same as CI (stage 6, regression, arrives with KC-06).
+check: hygiene format lint types test
+
+# Build the tool images (cached after the first time).
+tools:
+    docker build -q -f tools/python.Dockerfile -t {{py}} . >/dev/null
+    docker build -q -f tools/node.Dockerfile -t {{node}} . >/dev/null
+    docker build -q -f tools/pwsh.Dockerfile -t {{pwsh}} . >/dev/null
+    docker build -q -f tools/java.Dockerfile -t {{java}} . >/dev/null
+
+# 1. Secrets in the whole history, files over 5 MB, README sections, .gitignore.
+hygiene: tools
+    {{env}}; {{tool}} "$GITLEAKS_IMAGE" git --redact --no-banner --exit-code 1 /repo
+    {{tool}} {{py}} python scripts/hygiene.py $(git ls-files)
+
+# 2. Formatting without changes (`just fmt` applies it).
+format: tools
+    {{env}}; {{tool}} -w platform/terraform --entrypoint terraform "$TERRAFORM_IMAGE" fmt -check -recursive -diff
+    {{tool}} {{py}} ruff format --check --diff --no-cache .
+    {{tool}} {{node}} prettier --check '**/*.{js,mjs,cjs,ts}'
+    {{tool}} {{java}} java -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --dry-run --set-exit-if-changed $({{java_files}})
+
+# Apply every formatter.
+fmt: tools
+    {{env}}; {{tool}} -w platform/terraform --entrypoint terraform "$TERRAFORM_IMAGE" fmt -recursive
+    {{tool}} {{py}} ruff format --no-cache .
+    {{tool}} {{node}} prettier --write --log-level warn '**/*.{js,mjs,cjs,ts}'
+    {{tool}} {{java}} java -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --replace $({{java_files}})
+
+# 3. Linters, plus the repository's own checks (paths of the old layout, versions written by hand).
+lint: tools
+    bash scripts/check-paths.sh
+    bash scripts/check-versions.sh
+    {{env}}; for f in $(git ls-files '*Dockerfile*'); do {{tool}} "$HADOLINT_IMAGE" hadolint --no-color "$f"; done
+    {{tool}} {{py}} yamllint -s $(git ls-files '*.yml' '*.yaml')
+    {{env}}; {{tool}} -w platform/terraform --entrypoint sh "$TFLINT_IMAGE" -c 'tflint --init >/dev/null && tflint --recursive --format compact'
+    {{env}}; {{tool}} -w platform/terraform "$CHECKOV_IMAGE" --config-file .checkov.yaml --skip-download --compact --quiet
+    {{env}}; {{tool}} "$SHELLCHECK_IMAGE" $(git ls-files '*.sh')
+    {{tool}} {{pwsh}} pwsh -NoProfile -File scripts/pssa.ps1 $(git ls-files '*.ps1' '*.psm1')
+    {{tool}} {{py}} ruff check --no-cache .
+
+# 4. Types: terraform validate, compilation of the Java tests, pyright (basic).
+types: tools
+    {{env}}; {{tool}} -w platform/terraform -e TF_DATA_DIR=/tmp/tf --entrypoint sh "$TERRAFORM_IMAGE" -c 'terraform init -backend=false -lockfile=readonly -input=false >/dev/null && terraform validate'
+    {{tool}} -r -v keycloak-e2e-m2:/m2 {{java}} sh -c 'cp -r verification/integration/it /tmp/it && cd /tmp/it && mvn -B -q -Dmaven.repo.local=/m2 test-compile'
+    {{tool}} {{py}} pyright
+
+# 5. Tests: OPA policies and alert rules.
+test:
+    {{env}}; {{tool}} -w platform/terraform/policy "$CONFTEST_IMAGE" verify --policy .
+    {{env}}; {{tool}} -w platform/observability/prometheus --entrypoint promtool "$PROMETHEUS_IMAGE" test rules tests/slo-alertas.test.yml

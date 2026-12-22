@@ -62,7 +62,8 @@ services:
   it:
     <<: *it-common
 
-  # REQ-00: compila la distribución de Keycloak desde una COPIA de las fuentes de Keycloak (scripts/fetch-keycloak.sh) en el volumen
+  # REQ-00: compila la distribución de Keycloak desde una COPIA de las fuentes de Keycloak
+  # (scripts/fetch-keycloak.sh) en el volumen
   # kc-build, con una caché Maven exclusiva (m2-kc-build). Las fuentes se montan solo lectura.
   kc-dist:
     <<: *it-common

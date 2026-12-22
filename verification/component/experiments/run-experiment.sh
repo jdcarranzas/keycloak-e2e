@@ -20,7 +20,7 @@ root=$(git rev-parse --show-toplevel)
 KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
 D1="$root/verification/component"; EXP="$D1/experiments"; OUT="$D1/results/experiments"
 mkdir -p "$OUT"
-cd "$D1"
+cd "$D1" || exit 1
 
 # Candado: dos lotes simultáneos se pisan (mutan el mismo archivo y leen el mismo results/latest).
 LOCK="$OUT/.lock"
@@ -39,6 +39,7 @@ run_one() (
   source "$EXP/$1.env"
 
   revertido=0; bak=""
+  # shellcheck disable=SC2329 # called from the EXIT trap
   revert() {
     [[ $revertido == 1 ]] && return; revertido=1
     echo; echo "--- REVERSIÓN ($(date -Iseconds))"
@@ -133,6 +134,7 @@ if [[ "${1:-}" == "restaurar" ]]; then
 fi
 if [[ "${1:-}" == "todos" ]]; then
   # (la ruta del repo tiene espacios: nada de ls | xargs)
+  # shellcheck disable=SC2046 # experiment ids (FX-n) have no spaces; splitting is intended
   set -- $(for f in "$EXP"/FX-*.env; do b=${f##*/}; echo "${b%.env}"; done | sort -t- -k2 -n)
 fi
 for fx in "$@"; do [[ -f "$EXP/$fx.env" ]] || { echo "No existe la definición $EXP/$fx.env"; exit 2; }; done

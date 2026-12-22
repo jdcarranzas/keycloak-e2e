@@ -3,3 +3,5 @@
 # It never reaches a real system. The two lines are the import commit and its squash-merge on main.
 dd660f8455afa72937f7e25cf9950b6f157a9544:verification/integration/it/src/test/java/team/f/it/flujos/FlujosTest.java:generic-api-key:58
 a9d3d08842fc382d9e931242625a074487fc1697:verification/integration/it/src/test/java/team/f/it/flujos/FlujosTest.java:generic-api-key:58
+# versions.env KEYCLOAK_LEGACY_COMMIT: a public Keycloak git commit hash (40 hex chars), not a key. Squash-merge of KC-04.
+ced3a19a58deeaf8b4d0dfdc6bcac15ab5caccef:versions.env:generic-api-key:10

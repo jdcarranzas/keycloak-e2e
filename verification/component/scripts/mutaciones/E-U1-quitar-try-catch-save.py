@@ -1,7 +1,8 @@
 # REQ-05: quitar el try/catch de save() en DetailOrganization.tsx.
 # Esperado: falla EX-6.2 (addError ya no se llama; el rechazo queda sin manejar).
 REEMPLAZOS = [
-    ("""    try {
+    (
+        """    try {
       const organization = convertToOrg(org);
       await adminClient.organizations.updateById({ id }, organization);
       addAlert(t("organizationSaveSuccess"));
@@ -9,8 +10,9 @@ REEMPLAZOS = [
       addError("organizationSaveError", error);
     }
 """,
-     """    const organization = convertToOrg(org);
+        """    const organization = convertToOrg(org);
     await adminClient.organizations.updateById({ id }, organization);
     addAlert(t("organizationSaveSuccess"));
-"""),
+""",
+    ),
 ]

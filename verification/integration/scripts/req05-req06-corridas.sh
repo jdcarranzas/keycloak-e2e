@@ -7,17 +7,19 @@
 #
 #   bash scripts/req05-req06-corridas.sh
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 log=results/req05-req06-corridas.txt
 echo "== corridas REQ-05/REQ-06 $(date -Iseconds)" | tee -a "$log"
 run() {
   bash scripts/suite.sh "$@" > /dev/null 2>&1
   rc=$?
+  # shellcheck disable=SC2012 # run folders are timestamps without spaces
   d=$(ls -d results/"$1"/2* | tail -1)
   echo "$(date -Iseconds) suite=$1 experimento=${2:-ninguno} exit=$rc carpeta=$d $(grep -c '^' "$d/veredictos.txt" 2>/dev/null) veredictos: $(cut -d' ' -f2 "$d/veredictos.txt" 2>/dev/null | sort | uniq -c | tr '\n' ' ')" | tee -a "$log"
 }
 run req05
 run s1
+# shellcheck disable=SC2043 # list kept so more experiments can be added
 for e in E0.1; do run req05 "$e"; done
 for e in E0.1 E1.2 E1.3 E1.4 E1.5 E1.6 E1.7 E1.8 E1.9; do run s1 "$e"; done
 echo "== fin $(date -Iseconds)" | tee -a "$log"

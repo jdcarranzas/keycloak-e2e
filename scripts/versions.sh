@@ -1,3 +1,4 @@
+# shellcheck shell=bash # sourced / run with `bash file`, no shebang
 # Source me: exports every KEY=value of versions.env (the single source of versions, KC-04).
 #   . "$(git rev-parse --show-toplevel)/scripts/versions.sh"
 # Values already set in the environment win, so KC_IMAGE-style overrides keep working.

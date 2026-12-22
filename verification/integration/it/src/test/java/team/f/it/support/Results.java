@@ -16,8 +16,10 @@ import java.time.format.DateTimeFormatter;
 public final class Results {
 
     private static final String SUITE = prop("suite", "adhoc");
-    private static final String RUN = prop("run.id",
-            OffsetDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
+    private static final String RUN =
+            prop(
+                    "run.id",
+                    OffsetDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")));
     private static final String EXPERIMENT = prop("experiment", "");
 
     private Results() {}
@@ -47,11 +49,18 @@ public final class Results {
         System.out.println("[evidencia] " + line);
     }
 
-    /** Añade texto tal cual (logs de contenedores). Nunca lanza: la evidencia auxiliar no tumba un test. */
+    /**
+     * Añade texto tal cual (logs de contenedores). Nunca lanza: la evidencia auxiliar no tumba un
+     * test.
+     */
     public static void appendRaw(String file, String text) {
         try {
-            Files.writeString(runDir().resolve(file), text, StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.writeString(
+                    runDir().resolve(file),
+                    text,
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
         } catch (IOException ignored) {
             // auxiliar
         }

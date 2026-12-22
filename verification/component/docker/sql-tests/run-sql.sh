@@ -11,6 +11,7 @@ if [ "$#" -gt 0 ]; then
   files=""; for a in "$@"; do files="$files /tests/$(basename "$a")"; done
 else
   # Los archivos "_*.sql" son includes (helpers de aserción), no suites.
+  # shellcheck disable=SC2010 # test file names are fixed and have no spaces
   files=$(ls /tests/*.sql 2>/dev/null | grep -v '^/tests/_' | sort)
 fi
 [ -z "$files" ] && { echo "sql-tests: no hay archivos .sql"; exit 2; }

@@ -10,6 +10,7 @@ E2.2  Contrato más fuerte que el proveedor: en C4 se exige que el dominio esté
 E2.4  (X2 de REQ-12) Cambiar un formato: "domains" pasa de lista de objetos {name, verified} a lista de
       strings ["acme.test"], en peticiones y respuestas, y las reglas $…domains[0].name pasan a $…domains[0].
 """
+
 import json
 import sys
 from pathlib import Path

@@ -30,7 +30,7 @@ case "$cmd" in
     [[ $# -gt 0 ]] && shift
     # Argumentos extra para vitest (p. ej. --reporter=junit --outputFile.junit=/results/x.xml, --coverage ...)
     if [[ ! -x apps/admin-ui/node_modules/.bin/vitest ]]; then install || { rc=$?; echo "[ui-tests] install falló"; exit $rc; }; fi
-    cd apps/admin-ui
+    cd apps/admin-ui || exit 1
     # wireit reenvía a vitest los argumentos que van después de "--".
     if [[ -n "$filter" ]]; then pnpm run test -- --reporter=verbose "$@" "$filter" || rc=$?
     else pnpm run test -- --reporter=verbose "$@" || rc=$?; fi ;;

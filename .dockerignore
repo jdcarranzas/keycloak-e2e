@@ -1,0 +1,3 @@
+# Build context of the tools/ images (context = repo root): send only what they COPY.
+*
+!verification/system/system-tests/requirements.txt

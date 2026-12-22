@@ -6,6 +6,7 @@ Uso (desde la raíz del repo):
 
 Requiere: python-markdown (pip install markdown) y Google Chrome o Microsoft Edge instalados.
 """
+
 import os
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ import markdown
 
 D2 = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(D2, "evidence", "team-F-p2-es.md")
-HTML = os.path.join(D2, "evidence", "team-F-p2.html")   # junto al .md: las rutas relativas de las imágenes funcionan
+HTML = os.path.join(D2, "evidence", "team-F-p2.html")  # junto al .md: las rutas relativas de las imágenes funcionan
 PDF = os.path.join(D2, "team-F-p2.pdf")
 
 CSS = """
@@ -41,9 +42,12 @@ p img { vertical-align: top; border: 1px solid #ccc; }
 
 
 def chrome():
-    for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-              r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-              shutil.which("google-chrome") or "", shutil.which("chromium") or ""):
+    for p in (
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        shutil.which("google-chrome") or "",
+        shutil.which("chromium") or "",
+    ):
         if p and os.path.exists(p):
             return p
     sys.exit("No se encontró Chrome ni Edge para imprimir el PDF")
@@ -57,7 +61,13 @@ def listas_con_linea_en_blanco(texto):
     out, prev = [], ""
     es_item = lambda l: l.lstrip().startswith(("- ", "* ")) or bool(__import__("re").match(r"\s*\d+\. ", l))
     for linea in texto.split("\n"):
-        if es_item(linea) and prev.strip() and not es_item(prev) and not prev.lstrip().startswith(("|", "```")) and not prev.startswith("  "):
+        if (
+            es_item(linea)
+            and prev.strip()
+            and not es_item(prev)
+            and not prev.lstrip().startswith(("|", "```"))
+            and not prev.startswith("  ")
+        ):
             out.append("")
         out.append(linea)
         prev = linea
@@ -66,12 +76,22 @@ def listas_con_linea_en_blanco(texto):
 
 md = listas_con_linea_en_blanco(md)
 body = markdown.markdown(md, extensions=["tables", "fenced_code", "sane_lists"])
-body = body.replace("\|", "|")   # python-markdown deja la barra escapada de las celdas dentro de <code>
+body = body.replace(r"\|", "|")  # python-markdown deja la barra escapada de las celdas dentro de <code>
 html = f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>team-F-p2</title><style>{CSS}</style></head><body>{body}</body></html>'
 open(HTML, "w", encoding="utf-8").write(html)
-r = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={PDF}", "file:///" + HTML.replace("\\", "/")],
-                   capture_output=True, text=True, timeout=180)
+r = subprocess.run(
+    [
+        chrome(),
+        "--headless=new",
+        "--disable-gpu",
+        "--no-pdf-header-footer",
+        f"--print-to-pdf={PDF}",
+        "file:///" + HTML.replace("\\", "/"),
+    ],
+    capture_output=True,
+    text=True,
+    timeout=180,
+)
 if not os.path.exists(PDF):
     sys.exit(f"Chrome no generó el PDF: {r.stderr[-800:]}")
 if not os.environ.get("CONSERVAR_HTML"):

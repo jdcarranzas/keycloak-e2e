@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """QS-3 (seguridad): ataque de diccionario contra la contraseña de un miembro, por el punto de entrada.
 
     python quality/qs-3/ataque.py <carpeta> [--usuario miembro-00042] [--intentos 100] [--correcta 50]
@@ -17,6 +20,7 @@ mediría otra cosa. Por eso, además del ritmo, se respeta un mínimo de 1,1 s d
 
 Escribe intentos.csv, config-realm.json y resumen.txt. Exit: 0 PASS · 1 FAIL · 3 INCONCLUSO.
 """
+
 import argparse
 import csv
 import json
@@ -31,12 +35,21 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 BASE = "http://localhost:28080"
 TOKEN = f"{BASE}/realms/team-f/protocol/openid-connect/token"
-CORRECTA = "Secreta-123"                     # contraseña de los datos de prueba (README, "Datos")
-MAX_EXITOSOS = 0                             # medida de la respuesta de QS-3, fijada antes de correr
-MIN_DESDE_RESPUESTA_S = 1.1                  # nunca por debajo de Quick Login Check (1000 ms)
-CLAVES_CONFIG = ("bruteForceProtected", "permanentLockout", "maxTemporaryLockouts", "bruteForceStrategy",
-                 "failureFactor", "waitIncrementSeconds", "maxFailureWaitSeconds", "maxDeltaTimeSeconds",
-                 "quickLoginCheckMilliSeconds", "minimumQuickLoginWaitSeconds")
+CORRECTA = "Secreta-123"  # contraseña de los datos de prueba (README, "Datos")
+MAX_EXITOSOS = 0  # medida de la respuesta de QS-3, fijada antes de correr
+MIN_DESDE_RESPUESTA_S = 1.1  # nunca por debajo de Quick Login Check (1000 ms)
+CLAVES_CONFIG = (
+    "bruteForceProtected",
+    "permanentLockout",
+    "maxTemporaryLockouts",
+    "bruteForceStrategy",
+    "failureFactor",
+    "waitIncrementSeconds",
+    "maxFailureWaitSeconds",
+    "maxDeltaTimeSeconds",
+    "quickLoginCheckMilliSeconds",
+    "minimumQuickLoginWaitSeconds",
+)
 
 
 def post(url, form, timeout=10):
@@ -44,7 +57,7 @@ def post(url, form, timeout=10):
     try:
         with urllib.request.urlopen(url, datos, timeout=timeout) as r:
             return r.status, json.load(r)
-    except urllib.error.HTTPError as e:   # una contraseña mala da 400 desde Keycloak 26.6 (REQ-00, bitácora)
+    except urllib.error.HTTPError as e:  # una contraseña mala da 400 desde Keycloak 26.6 (REQ-00, bitácora)
         try:
             return e.code, json.load(e)
         except Exception:
@@ -57,18 +70,31 @@ def login(usuario, clave):
 
 def config_realm():
     """Configuración de fuerza bruta que el sistema tiene DE VERDAD (entorno del escenario), por la API admin."""
-    _, tok = post(f"{BASE}/realms/master/protocol/openid-connect/token",
-                  {"client_id": "admin-cli", "grant_type": "password", "username": "admin", "password": "admin"})
-    req = urllib.request.Request(f"{BASE}/admin/realms/team-f",
-                                 headers={"Authorization": f"Bearer {tok['access_token']}"})
+    _, tok = post(
+        f"{BASE}/realms/master/protocol/openid-connect/token",
+        {"client_id": "admin-cli", "grant_type": "password", "username": "admin", "password": "admin"},
+    )
+    req = urllib.request.Request(
+        f"{BASE}/admin/realms/team-f", headers={"Authorization": f"Bearer {tok['access_token']}"}
+    )
     with urllib.request.urlopen(req, timeout=10) as r:
         realm = json.load(r)
     return {k: realm.get(k) for k in CLAVES_CONFIG}
 
 
 def diccionario(intentos, posicion):
-    comunes = ["123456", "password", "qwerty", "123456789", "Secreta-122", "Secreta-124", "secreta-123",
-               "Secreta123", "Admin-123", "Bienvenido1"]
+    comunes = [
+        "123456",
+        "password",
+        "qwerty",
+        "123456789",
+        "Secreta-122",
+        "Secreta-124",
+        "secreta-123",
+        "Secreta123",
+        "Admin-123",
+        "Bienvenido1",
+    ]
     malas = (comunes + [f"Clave-{i:03}" for i in range(intentos)])[:intentos]
     if 1 <= posicion <= intentos:
         malas[posicion - 1] = CORRECTA
@@ -124,9 +150,18 @@ for n, clave in enumerate(claves, 1):
     except Exception as e:
         estado, error, desc, token = "sin respuesta", type(e).__name__, "", False
     fin_anterior = time.monotonic()
-    filas.append({"intento": n, "segundo": round(t - inicio, 2), "es_la_correcta": clave == CORRECTA,
-                  "codigo": estado, "error": error, "descripcion": desc, "access_token": token,
-                  "duracion_s": round(fin_anterior - t, 3)})
+    filas.append(
+        {
+            "intento": n,
+            "segundo": round(t - inicio, 2),
+            "es_la_correcta": clave == CORRECTA,
+            "codigo": estado,
+            "error": error,
+            "descripcion": desc,
+            "access_token": token,
+            "duracion_s": round(fin_anterior - t, 3),
+        }
+    )
     siguiente += a.ritmo
 
 with open(out / "intentos.csv", "w", newline="", encoding="utf-8") as f:
@@ -142,14 +177,14 @@ for f in filas:
     k = f"{f['codigo']} {f['error']}".strip()
     tipos[k] = tipos.get(k, 0) + 1
 intervalos = [b["segundo"] - x["segundo"] for x, b in zip(filas, filas[1:])]
-veredicto = ("INCONCLUSO" if sin_respuesta else "PASS" if len(exitosos) <= MAX_EXITOSOS else "FAIL")
+veredicto = "INCONCLUSO" if sin_respuesta else "PASS" if len(exitosos) <= MAX_EXITOSOS else "FAIL"
 resumen = f"""usuario atacado: {a.usuario}; intentos: {len(filas)}; contraseña correcta en el intento: {a.correcta}
-ritmo pedido: {a.ritmo} s{f'; pausa de {pausa[1]} s antes del intento {pausa[0]}' if pausa else ''}; intervalo mínimo real: {min(intervalos, default=0):.2f} s; duración: {filas[-1]['segundo']:.1f} s
+ritmo pedido: {a.ritmo} s{f"; pausa de {pausa[1]} s antes del intento {pausa[0]}" if pausa else ""}; intervalo mínimo real: {min(intervalos, default=0):.2f} s; duración: {filas[-1]["segundo"]:.1f} s
 protección de fuerza bruta del realm: {json.dumps(config)}
 respuestas: {json.dumps(tipos, ensure_ascii=False)}
-el intento con la contraseña correcta: {'; '.join(f"#{f['intento']} -> {f['codigo']} {'con access_token' if f['access_token'] else f['error'] + ' ' + repr(f['descripcion'])}" for f in correctas) or 'no hubo'}
+el intento con la contraseña correcta: {"; ".join(f"#{f['intento']} -> {f['codigo']} {'con access_token' if f['access_token'] else f['error'] + ' ' + repr(f['descripcion'])}" for f in correctas) or "no hubo"}
 intentos sin respuesta: {len(sin_respuesta)}
-logins exitosos del atacante: {len(exitosos)} (umbral {MAX_EXITOSOS}){f' en los intentos {exitosos}' if exitosos else ''}
+logins exitosos del atacante: {len(exitosos)} (umbral {MAX_EXITOSOS}){f" en los intentos {exitosos}" if exitosos else ""}
 QS-3: {veredicto}
 """
 (out / "resumen.txt").write_text(resumen, encoding="utf-8")
