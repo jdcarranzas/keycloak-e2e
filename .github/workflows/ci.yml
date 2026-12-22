@@ -1,0 +1,20 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  ci:
+    # Pilot of infra.yml (CS-09): uses and standard-ref move to v1 when ci-standard v1.2.0 is released.
+    uses: jdcarranzas/ci-standard/.github/workflows/infra.yml@cs-09-infra-workflow
+    with:
+      profile: service
+      standard-ref: cs-09-infra-workflow
+      build-context: platform/image
+      build-args-file: versions.env
+      build-args: KEYCLOAK_IMAGE
+    secrets: inherit

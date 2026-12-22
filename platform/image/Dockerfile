@@ -22,9 +22,9 @@ RUN /opt/keycloak/bin/kc.sh build
 # ---------- Etapa 2: runtime ----------
 FROM ${KEYCLOAK_IMAGE}
 
-LABEL org.opencontainers.image.title="keycloak-devops-grupo-3" \
-      org.opencontainers.image.description="Keycloak optimizado con PostgreSQL - Proyecto Fundamentos de DevOps y SRE" \
-      org.opencontainers.image.source="https://github.com/jdcarranzas/devops-grupo-3" \
+LABEL org.opencontainers.image.title="keycloak-e2e" \
+      org.opencontainers.image.description="Optimized Keycloak image with PostgreSQL, health and metrics" \
+      org.opencontainers.image.source="https://github.com/jdcarranzas/keycloak-e2e" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
