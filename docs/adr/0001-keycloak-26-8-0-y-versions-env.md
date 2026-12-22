@@ -1,6 +1,7 @@
 # 0001 · Keycloak 26.8.0 en todo el repo y `versions.env` como única fuente
 
-**Estado:** aceptada (2026-12-21, KC-04). **Decide:** D3 de la tanda 01.
+**Estado:** aceptada (2026-12-21, KC-04); **el punto 1 (versión 26.8.0) lo reemplaza [ADR-0002](0002-keycloak-26-8-4.md)**
+(26.8.4, 2026-12-22). **Decide:** D3 de la tanda 01.
 
 ## Contexto
 

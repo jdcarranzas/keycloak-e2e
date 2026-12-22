@@ -21,7 +21,7 @@ flowchart LR
 |---|---|
 | `platform/` | Image, Terraform (network, database, Keycloak replicas, load balancer), OPA policies, observability stack, deployment scripts, runbooks, Pre-Mortem and GameDay logs |
 | `verification/` | Test suites at four levels, with their requirements, design notes and evidence summaries |
-| `versions.env` | The single source of versions and digests (ADR-0001) |
+| `versions.env` | The single source of versions and digests (ADR-0001); Keycloak `26.8.4` (ADR-0002) |
 | `scripts/` | `fetch-keycloak.sh` (Keycloak sources on demand), version loaders and repository checks |
 | `docs/` | Provenance of every imported file, user stories, ADRs |
 
