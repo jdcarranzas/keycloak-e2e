@@ -83,8 +83,8 @@ Ambos ambientes pueden convivir en el mismo host (nombres, subredes y puertos di
 Idempotencia: un segundo `terraform apply` sin cambios debe responder
 `No changes. Your infrastructure matches the configuration.`
 
-Despliegue continuo con *rolling update* (una réplica a la vez, sin pérdida de disponibilidad):
-`deploy/deploy.ps1`, que usa el workflow `legacy-workflows/deploy.yml`. Ver [deploy/DESPLIEGUE.md](../deploy/DESPLIEGUE.md).
+Despliegue con *rolling update* (una réplica a la vez, sin pérdida de disponibilidad):
+`deploy/deploy.ps1`, a mano. Ver [deploy/DESPLIEGUE.md](../deploy/DESPLIEGUE.md).
 
 Destruir: `terraform destroy -var-file=environments/<amb>.tfvars` (borra también el volumen de datos).
 

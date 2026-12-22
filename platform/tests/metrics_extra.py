@@ -14,10 +14,10 @@ import yaml
 P = Path("platform/observability/prometheus")
 
 
-def junit_cases(path: str) -> int:
+def junit_cases(path: str) -> int | None:
     file = Path(path)
     if not file.is_file():
-        return 0
+        return None
     root = ET.parse(file).getroot()
     return sum(len(s.findall("testcase")) for s in ([root] if root.tag == "testsuite" else root.iter("testsuite")))
 
@@ -48,10 +48,12 @@ def main(negatives: int) -> None:
                 "alert_cases": len(alert_cases),
                 "expr_cases": sum(len(t.get("promql_expr_test", [])) for t in tests),
             },
-            "contract_consumer_d2": junit_cases("reports/junit-contract.xml"),
             "regression_negative": negatives,
         },
     }
+    # In CI, `test` runs in another job and its report is not here: leave the count out instead of publishing a false 0.
+    if (contract := junit_cases("reports/junit-contract.xml")) is not None:
+        extra["cases_by_level"]["contract_consumer_d2"] = contract
     evals = [
         {"name": "alerts_with_firing_case", "value": extra["alerts"]["with_firing_case"], "dataset": "promtool"},
         {"name": "opa_deny_rules", "value": extra["policies"]["deny_rules"], "dataset": "terraform plan dev+prod"},

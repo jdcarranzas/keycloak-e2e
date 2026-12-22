@@ -3,6 +3,11 @@
 Este documento describe cómo llega un cambio de `main` al sistema en ejecución y qué haría falta para hacer lo
 mismo en una nube pública.
 
+> **En este repo no hay despliegue automático ni runner autoalojado** (D4, `docs/historias/tanda-01.md`): `deploy.ps1` se corre a
+> mano. El workflow *Deploy*, el runner y los pipelines *Terraform* y *Observability* que se nombran aquí, en `OPERACION.md` y en
+> `gameday/` son los del repo de origen. El CI de este repo publica la imagen con el SHA completo como tag, sin `sha-` ni etiquetas
+> OCI de commit y fecha.
+
 ## 1. Arquitectura desplegada
 
 ```

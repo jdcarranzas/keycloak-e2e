@@ -11,15 +11,13 @@ Empaquetado, ejecución local e integración continua de **[Keycloak](https://ww
 | `image/Dockerfile` | Imagen optimizada multi-stage de Keycloak (pre-compilada con `kc.sh build`) |
 | `docker-compose.yml` | Keycloak + PostgreSQL + volumen persistente, levantados con un solo comando |
 | `.env.example` | Plantilla de variables de entorno (credenciales) |
-| `legacy-workflows/ci.yml` | Pipeline de CI: lint → build → escaneo de vulnerabilidades → publicación |
+| `../.github/workflows/ci.yml` | CI de todo el repo: llama a `infra.yml` de `ci-standard`. Los gates corren las recetas del `justfile`; luego build → Trivy → publicación en GHCR |
 | `terraform/` | Infraestructura como Código (Entregable 2): módulos network, database y keycloak, ambientes dev/prod y políticas. Ver [terraform/README.md](terraform/README.md) |
-| `legacy-workflows/terraform.yml` | Pipeline de IaC: fmt → validate → TFLint → Checkov → plan (dev/prod) → políticas OPA con conftest |
 | `observability/` | Observabilidad y SRE (Entregable 3): Prometheus, Grafana, Alertmanager, reglas de SLO y burn rate, dashboard JSON, carga con k6 y runbooks. Ver [observability/README.md](observability/README.md) |
-| `deploy/deploy.ps1` · `legacy-workflows/deploy.yml` | Despliegue continuo (Entregable 4): runner autoalojado + rolling update de las réplicas con Terraform. Ver [deploy/DESPLIEGUE.md](deploy/DESPLIEGUE.md) |
+| `deploy/deploy.ps1` | Despliegue (Entregable 4), a mano en este repo: rolling update de las réplicas con Terraform. Ver [deploy/DESPLIEGUE.md](deploy/DESPLIEGUE.md) |
 | `gameday/gameday.ps1` | GameDay (Entregable 4): inyección y reversión de fallas (caída de la BD, de una réplica, saturación de CPU) con registro de tiempos. Guion: [gameday/GAMEDAY.md](gameday/GAMEDAY.md) |
 | `gameday/PRE-MORTEM.md` | Pre-Mortem: escenarios de falla, 5 Porqués, impacto en SLOs y plan de acción. Ver [gameday/PRE-MORTEM.md](gameday/PRE-MORTEM.md) |
 | `deploy/backup-db.ps1` | Respaldo verificado de PostgreSQL (restauración: runbook RB-04) |
-| `legacy-workflows/observability.yml` | Pipeline de observabilidad: promtool (config, reglas y pruebas unitarias de alertas), amtool, JSON de dashboards y compose |
 
 ## Ejecución local
 

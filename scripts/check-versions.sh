@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fail if a Keycloak version or an image version of the platform stack is written outside versions.env (KC-04).
-# Skips comments, documentation, OPA test fixtures, the inactive legacy workflows and Keycloak's own identifiers (Liquibase changesets, patches).
+# Skips comments, documentation, OPA test fixtures and Keycloak's own identifiers (Liquibase changesets, patches).
 # Exceptions, one per line with their reason: scripts/check-versions.allow ("<path>|<exact text>  # reason").
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -10,7 +10,7 @@ stack='(^|[^A-Za-z0-9_./-])(postgres|haproxy|axllent/mailpit|shopify/toxiproxy|g
 comment='^[^:]+:[0-9]+:[[:space:]]*(#|//|--|\*|/\*|<!--)'
 
 hits=$(git grep -nIE "$keycloak|$stack" -- . \
-    ':!versions.env' ':!*.md' ':!docs/' ':!platform/legacy-workflows/' ':!*.patch' ':!*.diff' ':!*.json' \
+    ':!versions.env' ':!*.md' ':!docs/' ':!*.patch' ':!*.diff' ':!*.json' \
     ':!*.svg' ':!*.dot' ':!*_test.rego' ':!*.sql' ':!.trivyignore' ':!NOTICE' ':!scripts/check-versions.*' \
   | grep -vE "$comment")
 
