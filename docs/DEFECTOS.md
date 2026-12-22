@@ -1,16 +1,17 @@
 # Defectos conocidos
 
-Lo que encontraron los cuatro niveles de prueba, en un solo registro. Un CI en verde no significa que no haya defectos: significa que
-no hay ninguno que no esté aquí.
+Lo que encontraron los cuatro niveles de prueba, en un solo registro. Un CI en verde significa que no
+apareció ningún fallo fuera de los registrados, no que no existan otros defectos.
 
-**Abiertos: 15** · 10 de Keycloak y 5 de la plataforma o de la documentación. Las diferencias de versión y los comportamientos que las
-pruebas dejan en verde van aparte y no se cuentan.
+**Abiertos: 15** · 10 de Keycloak y 5 de otro origen: la plataforma, la documentación de Keycloak, un montaje de prueba y una compilación
+propia. Las diferencias de versión y los comportamientos que las pruebas dejan en verde van aparte y no se cuentan.
 
 ## Cómo se lee
 
 - **Id:** entrega y hallazgo (`D2-H1`), porque la numeración se repite entre entregas. `KC9-H1` salió al cerrar KC-09.
 - **Fallo esperado:** su caso está en `verification/expected-failures.tsv` y el comando de su suite exige que siga fallando. Si empieza a
-  pasar, el comando falla y se revisa este registro. `just lint` comprueba que los dos archivos coincidan.
+  pasar, el comando falla y se revisa este registro. `just lint` comprueba que los dos archivos coincidan, y también el total de
+  abiertos de las tablas, de este encabezado y del README.
 - **Severidad:** es una **escala propia**, no la de Keycloak ni CVSS.
   - **alta:** datos inconsistentes o servicio sin responder;
   - **media:** resultado incorrecto, o error 500 ante una entrada previsible;
@@ -45,7 +46,9 @@ como abiertos.
 | D3-V1 | Un alias con `*` o con `/` se rechaza con 400 (`ReservedCharValidator`); `d22c7c58` lo acepta (`OrganizationsValidation`) | `just verify-system`: T10 y T11 | Sistema | baja | 26.8.4 | Presente ([KC-08](../verification/system/evidence/KC-08-imagen-publicada.md)); fallo esperado hasta una versión que los acepte |
 | D2-V1 | Al rechazar el alias `*`, el cuerpo es `{"error": …}`; `d22c7c58` responde `{"errorMessage": …}`, como pide el contrato. Mismo origen que D3-V1 | `just verify-integration s2`: A1 | Integración | baja | 26.8.4 | Presente ([KC-09](../verification/integration/evidence/KC-09-imagen-publicada.md)); fallo esperado. El contrato no cambia |
 
-## 3. Problemas de la plataforma o de la documentación de Keycloak
+## 3. Problemas de otro origen
+
+De la plataforma, de la documentación de Keycloak, del montaje de prueba de D4 y de una compilación propia. La columna "De quién" lo dice.
 
 | Id | De quién | Qué falla | Cómo se reproduce | Nivel | Severidad | Visto en | Estado en 26.8.4 | En el GitHub de Keycloak |
 |---|---|---|---|---|---|---|---|---|
@@ -57,9 +60,10 @@ como abiertos.
 
 ## 4. Verdes a propósito
 
-Estas pruebas de componente están marcadas `[caracterización]` o `Caracterización [Hallazgo]`: **pasan porque afirman el comportamiento actual**,
-que es un hallazgo. Si Keycloak lo cambia, se ponen en rojo y se revisa esta tabla. Se reproducen con `just verify-component` y el tier indicado.
-Los cuatro pasan igual en el código fuente de 26.8.4 ([KC-10](../verification/component/evidence/KC-10-fuentes-26.8.4.md)); el detalle está en
+Estas pruebas de componente **pasan porque afirman el comportamiento actual**, que es un hallazgo. Las cuatro primeras están marcadas
+`[caracterización]` o `Caracterización [Hallazgo]`; ST-6.3 no lleva la marca. Si Keycloak cambia lo que
+afirman, se ponen en rojo y se revisa esta tabla. Se reproducen con `just verify-component` y el tier indicado.
+Los cinco pasan igual en el código fuente de 26.8.4 ([KC-10](../verification/component/evidence/KC-10-fuentes-26.8.4.md)); el detalle está en
 [D1, §9](../verification/component/evidence/team-F-p1-es.md).
 
 | Id | Caso (tier) | Qué afirma la prueba | Por qué es un hallazgo |
@@ -68,3 +72,4 @@ Los cuatro pasan igual en el código fuente de 26.8.4 ([KC-10](../verification/c
 | D1-HL1 | DT-3.16 (`logica`) | A un miembro gestionado se le rechaza un email de un dominio de la organización sin IdP | La documentación dice que ese dominio también participa en la validación |
 | D1-HD1 | EX-1.8 (`datos`) | `ORG` acepta un realm y un grupo que no existen | No hay clave foránea: la integridad depende solo de la capa JPA |
 | D1-HD2 | EX-2.10 (`datos`) | `ORG_DOMAIN` acepta un realm distinto del de su organización | La unicidad del dominio depende de esa columna |
+| D1-HU2 | ST-6.3 (`ui`) | Deshabilitar la organización desde la cabecera la guarda con `enabled=false` | La cabecera guarda `form.getValues()` sin pasar por la validación del formulario (`handleSubmit`), con las ediciones pendientes de *Settings*. Esto sale de leer el código (`DetailOrganization.tsx`, línea 108, igual en 26.8.4); la prueba no lo afirma |

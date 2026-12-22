@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 en revisión. Decisiones R1–R7 abajo.
+**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 fusionada, con una casilla abierta. Decisiones R1–R7 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -139,9 +139,9 @@ sistema sin defectos.
       el CI falla (mecanismo de KC-06).
 - [ ] Se busca si ya están reportados en Keycloak. Los de seguridad siguen su política de divulgación y no se publican antes.
 
-**Avance (2026-12-22):** 15 defectos abiertos, 2 diferencias de versión y 4 comportamientos en verde a propósito. `just lint` comprueba que
-`DEFECTOS.md` y `expected-failures.tsv` coincidan. La búsqueda en Keycloak está hecha. La última casilla sigue abierta por `D4-H3`: es de
-seguridad, ya era público en la evidencia de D3 y D4, y no consta que se haya reportado a Keycloak.
+**Avance (2026-12-22):** PR #13. 15 defectos abiertos, 2 diferencias de versión y 5 comportamientos en verde a propósito. `just lint`
+comprueba que `DEFECTOS.md`, `expected-failures.tsv` y el total del README coincidan. La búsqueda en Keycloak está hecha. La última casilla sigue abierta por `D4-H3`: es de
+seguridad, ya era público en la evidencia de D3 y D4, y Juan decide cómo sigue.
 
 **Fuera de alcance:** enviar parches a Keycloak. **Depende de:** KC-08, KC-09, KC-10.
 
