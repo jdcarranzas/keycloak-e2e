@@ -80,15 +80,19 @@ y Juan los aceptó como fallos esperados (`D3-V1`).
 **Como** desarrollador, **quiero** las sub-estructuras de D2 sobre la imagen por digest, **para** no compilar Keycloak en cada corrida.
 
 **Criterios de aceptación**
-- [ ] `just verify-integration` corre S1 a S4, el lado proveedor de S2 y los flujos con Testcontainers y la imagen publicada (R1).
+- [x] `just verify-integration` corre S1 a S4, el lado proveedor de S2 y los flujos con Testcontainers y la imagen publicada (R1).
       El lado consumidor de S2 ya corre en `just test` (KC-06).
 - [ ] El *smoke* de PR (`verify.yml`, R6) usa un subconjunto fijo con tiempo máximo acordado al medirlo; la suite completa es programada
       o manual. Un defecto inyectado (p. ej. `E1.2`) hace fallar el *smoke*.
-- [ ] Los 12 FAIL conocidos quedan como fallos esperados estrictos de su suite (R5); `Req00KeycloakImageTest` se adapta a la imagen
+- [x] Los 12 FAIL conocidos quedan como fallos esperados estrictos de su suite (R5); `Req00KeycloakImageTest` se adapta a la imagen
       publicada o se retira con su motivo.
-- [ ] El runner es multiplataforma (hoy es `run-tests.ps1`) y conserva los códigos 0, 1 y 2.
-- [ ] No quedan contenedores ni redes al terminar, falle o no.
-- [ ] Misma tabla de comparación que KC-08.
+- [x] El runner es multiplataforma (hoy es `run-tests.ps1`) y conserva los códigos 0, 1 y 2.
+- [x] No quedan contenedores ni redes al terminar, falle o no.
+- [x] Misma tabla de comparación que KC-08.
+
+**Cierre (2026-12-22):** PR #10. Tabla en `verification/integration/evidence/KC-09-imagen-publicada.md`. A los 11 FAIL conocidos que siguen
+(el 12.º, C-T, corre en `just test`) se suma A1, diferencia de versión aceptada por Juan (`D2-V1`). *Smoke*: 8 minutos como máximo.
+La casilla abierta espera la primera corrida completa de `verify.yml` en `main`.
 
 **Depende de:** KC-08.
 
