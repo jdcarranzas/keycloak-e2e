@@ -29,7 +29,9 @@ started=$SECONDS
 
 say() { echo "verify-system: $*"; }
 host() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$PWD/$1"; else echo "$PWD/$1"; fi; }
-mine() { docker ps -aq --filter "name=^$prefix-"; docker network ls -q --filter "name=^$prefix-"; docker volume ls -q --filter "name=^$prefix-"; }
+# Only what this script creates: the caches of the other suites (keycloak-verify-d1_*, keycloak-verify-d2_*) stay between runs.
+own="name=^$prefix-(prod|d3|mailpit|runner)"
+mine() { docker ps -aq --filter "$own"; docker network ls -q --filter "$own"; docker volume ls -q --filter "$own"; }
 others() { docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}' | grep -v " $prefix-" | sort; }
 
 tf() { # terraform in its pinned container, with its own state, data dir and variables

@@ -26,7 +26,9 @@ def wait_served(urls: list[str], realm: str) -> bool:
     pending = [f"{u.rstrip('/')}/realms/{realm}" for u in urls]
     while (pending := [u for u in pending if not serves(u)]) and time.monotonic() < end:
         time.sleep(0.5)
-    print(f"load_realm: {'not served by ' + ', '.join(pending) if pending else realm + ' served by ' + ', '.join(urls)}")
+    print(
+        f"load_realm: {'not served by ' + ', '.join(pending) if pending else realm + ' served by ' + ', '.join(urls)}"
+    )
     return not pending
 
 
