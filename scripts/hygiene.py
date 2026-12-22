@@ -24,7 +24,9 @@ def main() -> int:
             errors.append(f"{path} is {path.stat().st_size / 1024 / 1024:.1f} MB (limit 5 MB)")
     readme = Path("README.md").read_text(encoding="utf-8") if Path("README.md").is_file() else ""
     headings = [norm(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*\s*$", readme, re.M)]
-    errors += [f"README.md is missing the section '{s}'" for s in SECTIONS if not any(h.startswith(norm(s)) for h in headings)]
+    errors += [
+        f"README.md is missing the section '{s}'" for s in SECTIONS if not any(h.startswith(norm(s)) for h in headings)
+    ]
     if not Path(".gitignore").is_file():
         errors.append(".gitignore not found")
     print("\n".join(errors) or f"hygiene: {len(files)} files, none over 5 MB; README and .gitignore ok")

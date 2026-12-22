@@ -14,6 +14,7 @@ usuario, así que no hace falta reiniciar entre ellas; sí antes de correr el sc
       Con la táctica actúa Quick Login Check (< 1000 ms -> bloqueo de 60 s). ¿Entra? ¿Cuánto espera?
 Escribe costo.txt. Exit 0, o 3 si no hay sistema.
 """
+
 import json
 import sys
 import time
@@ -28,8 +29,9 @@ CORRECTA, MALA = "Secreta-123", "Clave-incorrecta"
 
 
 def entra(usuario, clave):
-    datos = urllib.parse.urlencode({"client_id": "sq-login", "grant_type": "password",
-                                    "username": usuario, "password": clave}).encode()
+    datos = urllib.parse.urlencode(
+        {"client_id": "sq-login", "grant_type": "password", "username": usuario, "password": clave}
+    ).encode()
     try:
         with urllib.request.urlopen(TOKEN, datos, timeout=10) as r:
             return "access_token" in json.load(r)
@@ -60,8 +62,10 @@ for _ in range(30):
     time.sleep(1.5)
 inmediato = entra("miembro-00101", CORRECTA)
 espera = 0.0 if inmediato else hasta_que_entre("miembro-00101", 5, 180)
-lineas.append(f"C1 dueño tras 30 fallos del atacante: entra de inmediato: {'sí' if inmediato else 'no'}; "
-              f"queda fuera: {'0 s' if inmediato else (f'{espera:.0f} s' if espera is not None else 'más de 180 s')}")
+lineas.append(
+    f"C1 dueño tras 30 fallos del atacante: entra de inmediato: {'sí' if inmediato else 'no'}; "
+    f"queda fuera: {'0 s' if inmediato else (f'{espera:.0f} s' if espera is not None else 'más de 180 s')}"
+)
 
 for _ in range(3):
     entra("miembro-00102", MALA)
@@ -74,8 +78,10 @@ entra("miembro-00103", MALA)
 time.sleep(1.5)
 inmediato = entra("miembro-00103", CORRECTA)
 espera = 0.0 if inmediato else hasta_que_entre("miembro-00103", 5, 120)
-lineas.append(f"C3 reintento rápido (2 fallos a 0,3 s) y acierta: entra de inmediato: {'sí' if inmediato else 'no'}; "
-              f"queda fuera: {'0 s' if inmediato else (f'{espera:.0f} s' if espera is not None else 'más de 120 s')}")
+lineas.append(
+    f"C3 reintento rápido (2 fallos a 0,3 s) y acierta: entra de inmediato: {'sí' if inmediato else 'no'}; "
+    f"queda fuera: {'0 s' if inmediato else (f'{espera:.0f} s' if espera is not None else 'más de 120 s')}"
+)
 
 texto = "\n".join(lineas) + "\n"
 (out / "costo.txt").write_text(texto, encoding="utf-8")

@@ -19,9 +19,12 @@ final class SmokeEvidence {
         Path dir = dir();
         try {
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve(file),
+            Files.writeString(
+                    dir.resolve(file),
                     OffsetDateTime.now() + " " + line + System.lineSeparator(),
-                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new IllegalStateException("No se pudo escribir evidencia en " + dir, e);
         }

@@ -5,6 +5,7 @@ Técnica: transición de estados de la membresía de un usuario en una organizac
     UNMANAGED --quitar--> SIN_MEMBRESIA (el usuario sigue en el realm)
     MANAGED   --quitar--> (el usuario ya no existe en el realm)
 """
+
 import uuid
 
 import pytest
@@ -25,7 +26,7 @@ def test_t25_an_existing_user_becomes_an_unmanaged_member(api, org_and_user):
     response = api.add_member(org_id, user_id)
     assert response.status == 201
     assert api.member(org_id, user_id)["membershipType"] == "UNMANAGED"
-    assert api.can_login(username)                    # sigue pudiendo autenticarse en el realm
+    assert api.can_login(username)  # sigue pudiendo autenticarse en el realm
 
 
 @pytest.mark.fr("FR-07")

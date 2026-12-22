@@ -11,6 +11,7 @@ Uso (desde la raíz del repo):
 
 Requiere: python-markdown (pip install markdown) y Google Chrome o Microsoft Edge instalados.
 """
+
 import base64
 import html as html_lib
 import os
@@ -23,14 +24,18 @@ import markdown
 
 D3 = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(D3, "evidence", "team-F-p3-es.md")
-HTML = os.path.join(D3, "evidence", "team-F-p3.html")   # junto al .md: las rutas relativas de las imágenes funcionan
+HTML = os.path.join(D3, "evidence", "team-F-p3.html")  # junto al .md: las rutas relativas de las imágenes funcionan
 PDF = os.path.join(D3, "team-F-p3.pdf")
 ASSETS = os.path.join(D3, "assets")
 
 TITULO = "Entrega 3: Informe Técnico"
 PROFESORES = ["Profesores del curso"]
-PIE = ["Universidad Nacional de Colombia", "Sede Bogotá",
-       "Departamento de Ingeniería de Sistemas e Industrial", "2026-II"]
+PIE = [
+    "Universidad Nacional de Colombia",
+    "Sede Bogotá",
+    "Departamento de Ingeniería de Sistemas e Industrial",
+    "2026-II",
+]
 
 
 def b64(ruta):
@@ -38,17 +43,23 @@ def b64(ruta):
 
 
 def font_face(familia, archivo, peso="normal", estilo="normal"):
-    return (f'@font-face {{ font-family: "{familia}"; font-weight: {peso}; font-style: {estilo}; '
-            f'src: url(data:font/ttf;base64,{b64("fonts/" + archivo)}) format("truetype"); }}\n')
+    return (
+        f'@font-face {{ font-family: "{familia}"; font-weight: {peso}; font-style: {estilo}; '
+        f'src: url(data:font/ttf;base64,{b64("fonts/" + archivo)}) format("truetype"); }}\n'
+    )
 
 
-FONTS = (font_face("Quattrocento Sans", "QuattrocentoSans-Regular.ttf")
-         + font_face("Quattrocento Sans", "QuattrocentoSans-Bold.ttf", "bold")
-         + font_face("Quattrocento Sans", "QuattrocentoSans-Italic.ttf", "normal", "italic")
-         + font_face("Quattrocento Sans", "QuattrocentoSans-BoldItalic.ttf", "bold", "italic")
-         + font_face("Ancizar Sans", "AncizarSans-wght.ttf", "100 900"))
+FONTS = (
+    font_face("Quattrocento Sans", "QuattrocentoSans-Regular.ttf")
+    + font_face("Quattrocento Sans", "QuattrocentoSans-Bold.ttf", "bold")
+    + font_face("Quattrocento Sans", "QuattrocentoSans-Italic.ttf", "normal", "italic")
+    + font_face("Quattrocento Sans", "QuattrocentoSans-BoldItalic.ttf", "bold", "italic")
+    + font_face("Ancizar Sans", "AncizarSans-wght.ttf", "100 900")
+)
 
-CSS = FONTS + """
+CSS = (
+    FONTS
+    + """
 @page { size: A4; margin: 18mm 14mm 16mm 14mm; }
 body { font-family: "Quattrocento Sans", "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.35; color: #111; }
 p { text-align: justify; margin: 0 0 6pt; }
@@ -84,12 +95,16 @@ td.id { white-space: nowrap; }
 .portada .pie { margin-top: auto; }
 .portada img { width: 25mm; border: 0; margin-bottom: 3mm; }
 """
+)
 
 
 def chrome():
-    for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-              r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-              shutil.which("google-chrome") or "", shutil.which("chromium") or ""):
+    for p in (
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        shutil.which("google-chrome") or "",
+        shutil.which("chromium") or "",
+    ):
         if p and os.path.exists(p):
             return p
     sys.exit("No se encontró Chrome ni Edge para imprimir el PDF")
@@ -100,7 +115,13 @@ def listas_con_linea_en_blanco(texto):
     out, prev = [], ""
     es_item = lambda l: l.lstrip().startswith(("- ", "* ")) or bool(re.match(r"\s*\d+\. ", l))
     for linea in texto.split("\n"):
-        if es_item(linea) and prev.strip() and not es_item(prev) and not prev.lstrip().startswith(("|", "```")) and not prev.startswith("  "):
+        if (
+            es_item(linea)
+            and prev.strip()
+            and not es_item(prev)
+            and not prev.lstrip().startswith(("|", "```"))
+            and not prev.startswith("  ")
+        ):
             out.append("")
         out.append(linea)
         prev = linea
@@ -117,18 +138,22 @@ def integrantes(texto):
 def portada(nombres):
     e = html_lib.escape
     lineas = lambda xs: "".join(f"<p>{e(x)}</p>" for x in xs)
-    return (f'<section class="portada"><p class="titulo">{e(TITULO)}</p>'
-            f'<div class="autores"><p>Presentado por:</p><p>Grupo F</p>{lineas(nombres)}</div>'
-            f'<div class="profesores"><p>Profesores:</p>{lineas(PROFESORES)}</div>'
-            f'<div class="pie"><img src="data:image/png;base64,{b64("escudo-unal.png")}" alt="Escudo UNAL">'
-            f'{lineas(PIE)}</div></section>')
+    return (
+        f'<section class="portada"><p class="titulo">{e(TITULO)}</p>'
+        f'<div class="autores"><p>Presentado por:</p><p>Grupo F</p>{lineas(nombres)}</div>'
+        f'<div class="profesores"><p>Profesores:</p>{lineas(PROFESORES)}</div>'
+        f'<div class="pie"><img src="data:image/png;base64,{b64("escudo-unal.png")}" alt="Escudo UNAL">'
+        f"{lineas(PIE)}</div></section>"
+    )
 
 
 def numerar_encabezados(body):
     """'<h2>1. Equipo</h2>' -> número en negrita separado del título, como en la referencia."""
+
     def rep(m):
         tag, num, resto = m.group(1), m.group(2), m.group(3)
         return f'<{tag}><span class="num">{num}</span>{resto}</{tag}>'
+
     body = re.sub(r"<(h[23])>((?:\d+\.)+\d*\.?|A\.\d+)\s+(.*?)</\1>", rep, body)
     body = body.replace("<h2>Anexo", '<h2 class="anexo">Anexo')
     # IDs cortos (FR-01, T24b, PR-5…) en una sola línea, aunque la columna sea angosta
@@ -138,14 +163,26 @@ def numerar_encabezados(body):
 md = open(SRC, encoding="utf-8").read()
 nombres = integrantes(md)
 body = markdown.markdown(listas_con_linea_en_blanco(md), extensions=["tables", "fenced_code", "sane_lists"])
-body = body.replace("\\|", "|")   # python-markdown deja la barra escapada de las celdas dentro de <code>
+body = body.replace("\\|", "|")  # python-markdown deja la barra escapada de las celdas dentro de <code>
 body = numerar_encabezados(body)
-html = (f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>team-F-p3</title>'
-        f'<style>{CSS}</style></head><body>{portada(nombres)}{body}</body></html>')
+html = (
+    f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>team-F-p3</title>'
+    f"<style>{CSS}</style></head><body>{portada(nombres)}{body}</body></html>"
+)
 open(HTML, "w", encoding="utf-8").write(html)
-r = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    f"--print-to-pdf={PDF}", "file:///" + HTML.replace("\\", "/")],
-                   capture_output=True, text=True, timeout=180)
+r = subprocess.run(
+    [
+        chrome(),
+        "--headless=new",
+        "--disable-gpu",
+        "--no-pdf-header-footer",
+        f"--print-to-pdf={PDF}",
+        "file:///" + HTML.replace("\\", "/"),
+    ],
+    capture_output=True,
+    text=True,
+    timeout=180,
+)
 if not os.path.exists(PDF):
     sys.exit(f"Chrome no generó el PDF: {r.stderr[-800:]}")
 if not os.environ.get("CONSERVAR_HTML"):

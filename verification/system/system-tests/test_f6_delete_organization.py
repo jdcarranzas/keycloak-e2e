@@ -4,6 +4,7 @@ Técnica: tabla de decisión sobre el tipo de membresía de cada miembro al borr
         R1  UNMANAGED -> el usuario sigue en el realm y puede autenticarse
         R2  MANAGED   -> el usuario se borra del realm
 """
+
 import uuid
 
 import pytest
@@ -18,10 +19,14 @@ def test_t45_a_deleted_org_is_gone(api, unique, unique_domain):
 
 
 @pytest.mark.fr("FR-14")
-@pytest.mark.parametrize("membership_type, user_remains", [
-    ("UNMANAGED", True),           # T46 R1
-    ("MANAGED", False),            # T47 R2
-], ids=["T46", "T47"])
+@pytest.mark.parametrize(
+    "membership_type, user_remains",
+    [
+        ("UNMANAGED", True),  # T46 R1
+        ("MANAGED", False),  # T47 R2
+    ],
+    ids=["T46", "T47"],
+)
 def test_what_happens_to_members(api, unique, unique_domain, membership_type, user_remains):
     org_id = api.new_org(unique, unique_domain)
     username = unique("miembro")

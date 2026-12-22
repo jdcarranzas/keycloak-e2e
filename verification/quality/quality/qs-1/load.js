@@ -32,13 +32,22 @@ const thresholds = {
   "peticiones_medidas{fase:medida}": ["count>=0"],
 };
 for (const operacion of OPERACIONES) {
-  thresholds[`http_req_duration{fase:medida,operacion:${operacion}}`] = ["max>=0"];
-  thresholds[`peticiones_medidas{fase:medida,operacion:${operacion}}`] = ["count>=0"];
+  thresholds[`http_req_duration{fase:medida,operacion:${operacion}}`] = [
+    "max>=0",
+  ];
+  thresholds[`peticiones_medidas{fase:medida,operacion:${operacion}}`] = [
+    "count>=0",
+  ];
 }
 
 export const options = {
   scenarios: {
-    mezcla: { executor: "constant-vus", vus: VUS, duration: `${CALENTAMIENTO_S + DURACION_S}s`, gracefulStop: "30s" },
+    mezcla: {
+      executor: "constant-vus",
+      vus: VUS,
+      duration: `${CALENTAMIENTO_S + DURACION_S}s`,
+      gracefulStop: "30s",
+    },
   },
   thresholds,
   summaryTrendStats: ["med", "p(95)", "p(99)", "max"],
@@ -47,7 +56,10 @@ export const options = {
 let sesion = null; // tokens del usuario virtual
 
 function parametros(operacion, headers) {
-  const fase = exec.instance.currentTestRunDuration >= CALENTAMIENTO_S * 1000 ? "medida" : "calentamiento";
+  const fase =
+    exec.instance.currentTestRunDuration >= CALENTAMIENTO_S * 1000
+      ? "medida"
+      : "calentamiento";
   return { headers, tags: { fase, operacion, name: operacion } };
 }
 
@@ -60,18 +72,30 @@ function registrar(respuesta, etiquetas, correcta) {
 
 function pedirToken(operacion, formulario) {
   const peticion = parametros(operacion);
-  const respuesta = http.post(`${BASE_URL}/realms/team-f/protocol/openid-connect/token`,
-    { client_id: "sq-login", ...formulario }, peticion);
-  const correcta = respuesta.status === 200 && Boolean(respuesta.json("access_token"));
+  const respuesta = http.post(
+    `${BASE_URL}/realms/team-f/protocol/openid-connect/token`,
+    { client_id: "sq-login", ...formulario },
+    peticion,
+  );
+  const correcta =
+    respuesta.status === 200 && Boolean(respuesta.json("access_token"));
   registrar(respuesta, peticion.tags, correcta);
-  sesion = correcta ? { acceso: respuesta.json("access_token"), renovacion: respuesta.json("refresh_token") } : null;
+  sesion = correcta
+    ? {
+        acceso: respuesta.json("access_token"),
+        renovacion: respuesta.json("refresh_token"),
+      }
+    : null;
 }
 
 function iniciarSesion(indiceUsuarioVirtual) {
-  const numeroMiembro = ((indiceUsuarioVirtual + exec.vu.iterationInScenario * VUS) % MIEMBROS) + 1;
+  const numeroMiembro =
+    ((indiceUsuarioVirtual + exec.vu.iterationInScenario * VUS) % MIEMBROS) + 1;
   pedirToken("login", {
-    grant_type: "password", username: `miembro-${String(numeroMiembro).padStart(5, "0")}`,
-    password: "Secreta-123", scope: "openid organization",
+    grant_type: "password",
+    username: `miembro-${String(numeroMiembro).padStart(5, "0")}`,
+    password: "Secreta-123",
+    scope: "openid organization",
   });
 }
 
@@ -83,37 +107,64 @@ export default function () {
     sleep(1);
     return;
   }
-  const operacion = CICLO[(exec.vu.iterationInScenario + indiceUsuarioVirtual) % CICLO.length];
+  const operacion =
+    CICLO[(exec.vu.iterationInScenario + indiceUsuarioVirtual) % CICLO.length];
   if (operacion === "login" || !sesion) {
     iniciarSesion(indiceUsuarioVirtual); // sin sesión (una petición anterior falló) solo se puede volver a entrar
   } else if (operacion === "renovacion") {
-    pedirToken("renovacion", { grant_type: "refresh_token", refresh_token: sesion.renovacion });
+    pedirToken("renovacion", {
+      grant_type: "refresh_token",
+      refresh_token: sesion.renovacion,
+    });
   } else {
-    const peticion = parametros("userinfo", { Authorization: `Bearer ${sesion.acceso}` });
-    const respuesta = http.get(`${BASE_URL}/realms/team-f/protocol/openid-connect/userinfo`, peticion);
-    registrar(respuesta, peticion.tags, respuesta.status === 200 && Boolean(respuesta.json("sub")));
+    const peticion = parametros("userinfo", {
+      Authorization: `Bearer ${sesion.acceso}`,
+    });
+    const respuesta = http.get(
+      `${BASE_URL}/realms/team-f/protocol/openid-connect/userinfo`,
+      peticion,
+    );
+    registrar(
+      respuesta,
+      peticion.tags,
+      respuesta.status === 200 && Boolean(respuesta.json("sub")),
+    );
   }
   sleep(1);
 }
 
 export function handleSummary(data) {
-  const valores = (metrica) => (data.metrics[metrica] ? data.metrics[metrica].values : {});
+  const valores = (metrica) =>
+    data.metrics[metrica] ? data.metrics[metrica].values : {};
   const resumen = {
-    usuarios_virtuales: VUS, calentamiento_s: CALENTAMIENTO_S, duracion_s: DURACION_S, umbral_p95_ms: UMBRAL_P95_MS,
+    usuarios_virtuales: VUS,
+    calentamiento_s: CALENTAMIENTO_S,
+    duracion_s: DURACION_S,
+    umbral_p95_ms: UMBRAL_P95_MS,
     p95_ms: valores("http_req_duration{fase:medida}")["p(95)"],
     mediana_ms: valores("http_req_duration{fase:medida}").med,
     errores_servidor: valores("errores_servidor{fase:medida}").rate,
-    respuestas_incorrectas: valores("respuestas_incorrectas{fase:medida}").count,
+    respuestas_incorrectas: valores("respuestas_incorrectas{fase:medida}")
+      .count,
     peticiones: valores("peticiones_medidas{fase:medida}").count,
     operaciones: {},
   };
   for (const operacion of OPERACIONES) {
     resumen.operaciones[operacion] = {
-      p95_ms: valores(`http_req_duration{fase:medida,operacion:${operacion}}`)["p(95)"],
-      peticiones: valores(`peticiones_medidas{fase:medida,operacion:${operacion}}`).count,
+      p95_ms: valores(`http_req_duration{fase:medida,operacion:${operacion}}`)[
+        "p(95)"
+      ],
+      peticiones: valores(
+        `peticiones_medidas{fase:medida,operacion:${operacion}}`,
+      ).count,
     };
   }
   const salida = { stdout: `${JSON.stringify(resumen, null, 2)}\n` };
-  if (SALIDA) salida[`/results/${SALIDA}/resumen.json`] = JSON.stringify(resumen, null, 2);
+  if (SALIDA)
+    salida[`/results/${SALIDA}/resumen.json`] = JSON.stringify(
+      resumen,
+      null,
+      2,
+    );
   return salida;
 }

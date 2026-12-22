@@ -8,6 +8,7 @@
 
 Exit: 0 PASS · 1 FAIL · 3 INCONCLUSO. El veredicto total sale de la mediana de las repeticiones.
 """
+
 import csv
 import json
 import sys
@@ -39,15 +40,19 @@ def consumo(carpeta, inicio_epoch, resumen):
     lineas = []
     for contenedor, filas in sorted(por_contenedor.items()):
         porcentajes = [float(fila["cpu"].rstrip("%")) for fila in filas]
-        lineas.append(f"  {contenedor}: CPU media {mean(porcentajes):.0f} %, máxima {max(porcentajes):.0f} % "
-                      f"(100 % = 1 CPU); memoria {filas[-1]['memoria']}; {len(filas)} muestras")
+        lineas.append(
+            f"  {contenedor}: CPU media {mean(porcentajes):.0f} %, máxima {max(porcentajes):.0f} % "
+            f"(100 % = 1 CPU); memoria {filas[-1]['memoria']}; {len(filas)} muestras"
+        )
     periodos = en_ventana(leer_csv(carpeta / "cpu-stat.csv"), inicio_epoch, resumen)
     for contenedor in sorted({fila["contenedor"] for fila in periodos}):
         filas = [fila for fila in periodos if fila["contenedor"] == contenedor]
         total = int(filas[-1]["nr_periods"]) - int(filas[0]["nr_periods"])
         frenados = int(filas[-1]["nr_throttled"]) - int(filas[0]["nr_throttled"])
         if total > 0:
-            lineas.append(f"  {contenedor}: frenado por su límite de CPU en {100 * frenados / total:.0f} % de los periodos")
+            lineas.append(
+                f"  {contenedor}: frenado por su límite de CPU en {100 * frenados / total:.0f} % de los periodos"
+            )
     return lineas
 
 
@@ -72,8 +77,10 @@ def corrida(carpeta, inicio_epoch, exit_k6):
         f"logins/s={resumen['operaciones']['login']['peticiones'] / duracion:.1f}",
         "por operación:",
     ]
-    lineas += [f"  {operacion}: p95 {datos['p95_ms']:.1f} ms, {datos['peticiones']} peticiones"
-               for operacion, datos in resumen["operaciones"].items()]
+    lineas += [
+        f"  {operacion}: p95 {datos['p95_ms']:.1f} ms, {datos['peticiones']} peticiones"
+        for operacion, datos in resumen["operaciones"].items()
+    ]
     lineas += ["consumo en la ventana medida:"] + consumo(carpeta, inicio_epoch, resumen)
     (carpeta / "resumen.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
     print("\n".join(lineas))
@@ -90,18 +97,18 @@ def total(carpeta):
         lineas = []
         medianas = {}
         for nombre, extraer, escala in (
-                ("p95_ms", lambda resumen: resumen["p95_ms"], 1),
-                ("errores_servidor_%", lambda resumen: resumen["errores_servidor"], 100),
-                ("peticiones_por_s", lambda resumen: resumen["peticiones"] / resumen["duracion_s"], 1),
-                ("p95_login_ms", lambda resumen: resumen["operaciones"]["login"]["p95_ms"], 1),
-                ("p95_renovacion_ms", lambda resumen: resumen["operaciones"]["renovacion"]["p95_ms"], 1),
-                ("p95_userinfo_ms", lambda resumen: resumen["operaciones"]["userinfo"]["p95_ms"], 1)):
+            ("p95_ms", lambda resumen: resumen["p95_ms"], 1),
+            ("errores_servidor_%", lambda resumen: resumen["errores_servidor"], 100),
+            ("peticiones_por_s", lambda resumen: resumen["peticiones"] / resumen["duracion_s"], 1),
+            ("p95_login_ms", lambda resumen: resumen["operaciones"]["login"]["p95_ms"], 1),
+            ("p95_renovacion_ms", lambda resumen: resumen["operaciones"]["renovacion"]["p95_ms"], 1),
+            ("p95_userinfo_ms", lambda resumen: resumen["operaciones"]["userinfo"]["p95_ms"], 1),
+        ):
             valores = [extraer(resumen) for resumen in resumenes]
             medianas[nombre] = median(valores)
             detalle = ", ".join(f"{valor * escala:.3f}" if escala != 1 else f"{valor:.1f}" for valor in valores)
             lineas.append(f"{nombre}: {detalle} -> mediana {median(valores) * escala:.3f}")
-        cumple = (medianas["p95_ms"] < resumenes[0]["umbral_p95_ms"]
-                  and medianas["errores_servidor_%"] < UMBRAL_ERRORES)
+        cumple = medianas["p95_ms"] < resumenes[0]["umbral_p95_ms"] and medianas["errores_servidor_%"] < UMBRAL_ERRORES
         veredicto = "PASS" if cumple else "FAIL"
     lineas = [f"veredicto={veredicto} ({len(repeticiones)} repeticiones)"] + lineas
     (carpeta / "resumen-3.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")

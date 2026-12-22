@@ -15,6 +15,7 @@
 Los tests NUNCA miran dentro del sistema (ni la BD, ni los logs): todo estado se crea y se observa por
 la API, la UI o el correo que salió hacia el sistema externo.
 """
+
 import json
 import os
 import re
@@ -35,15 +36,16 @@ MAIL_URL = os.environ.get("MAIL_URL", "http://localhost:18025").rstrip("/")  # p
 REALM = os.environ.get("REALM", "team-f")
 ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
-LOGIN_CLIENT = "sq-login"          # cliente público del realm base (deploy/realm/team-f-realm.json)
-PASSWORD = "Secreta-123"           # contraseña de los usuarios que crean los tests
-TIMEOUT = 15                       # s por petición HTTP: un sistema colgado no cuelga la suite
+LOGIN_CLIENT = "sq-login"  # cliente público del realm base (deploy/realm/team-f-realm.json)
+PASSWORD = "Secreta-123"  # contraseña de los usuarios que crean los tests
+TIMEOUT = 15  # s por petición HTTP: un sistema colgado no cuelga la suite
 
 RESULTS_DIR = Path(os.environ.get("RESULTS_DIR", Path(__file__).resolve().parent.parent / "results"))
 RUN_ID = os.environ.get("RUN_ID") or datetime.now(ZoneInfo("America/Bogota")).strftime("%Y%m%d-%H%M%S")
 
 
 # --- Criterio de entrada ---------------------------------------------------------------------------
+
 
 def _system_available():
     """El sistema está disponible si responden el punto de entrada (realm base) y el buzón externo."""
@@ -65,6 +67,7 @@ def system_available():
 
 # --- Datos únicos -----------------------------------------------------------------------------------
 
+
 def new_suffix():
     return uuid.uuid4().hex[:8]
 
@@ -82,6 +85,7 @@ def unique_domain():
 
 
 # --- Cliente de la Admin REST, como la usa un administrador ---------------------------------------
+
 
 class Response:
     """Lo observable de una respuesta: código, cuerpo, mensaje de error y cabecera Location."""
@@ -118,9 +122,16 @@ class Api:
     # autenticación del administrador (token del realm master, renovado antes de vencer)
     def _auth(self):
         if time.monotonic() > self._expires - 10:
-            raw = requests.post(f"{BASE_URL}/realms/master/protocol/openid-connect/token", timeout=TIMEOUT, data={
-                "grant_type": "password", "client_id": "admin-cli",
-                "username": ADMIN_USER, "password": ADMIN_PASSWORD})
+            raw = requests.post(
+                f"{BASE_URL}/realms/master/protocol/openid-connect/token",
+                timeout=TIMEOUT,
+                data={
+                    "grant_type": "password",
+                    "client_id": "admin-cli",
+                    "username": ADMIN_USER,
+                    "password": ADMIN_PASSWORD,
+                },
+            )
             raw.raise_for_status()
             body = raw.json()
             self._token, self._expires = body["access_token"], time.monotonic() + body["expires_in"]
@@ -173,9 +184,15 @@ class Api:
 
     # usuarios del realm
     def create_user(self, username, email=None, password=PASSWORD):
-        body = {"username": username, "email": email or f"{username}@users.test", "enabled": True,
-                "emailVerified": True, "firstName": "Nombre", "lastName": "Prueba",
-                "credentials": [{"type": "password", "value": password, "temporary": False}]}
+        body = {
+            "username": username,
+            "email": email or f"{username}@users.test",
+            "enabled": True,
+            "emailVerified": True,
+            "firstName": "Nombre",
+            "lastName": "Prueba",
+            "credentials": [{"type": "password", "value": password, "temporary": False}],
+        }
         response = self.call("POST", "/users", json=body)
         assert response.status == 201, f"precondición: no se pudo crear el usuario ({response})"
         return response.created_id
@@ -229,9 +246,17 @@ class Api:
     # el usuario final: ¿puede autenticarse en el realm? (FR-07, FR-13)
     @staticmethod
     def can_login(username, password=PASSWORD):
-        raw = requests.post(f"{BASE_URL}/realms/{REALM}/protocol/openid-connect/token", timeout=TIMEOUT, data={
-            "grant_type": "password", "client_id": LOGIN_CLIENT, "username": username, "password": password,
-            "scope": "openid"})
+        raw = requests.post(
+            f"{BASE_URL}/realms/{REALM}/protocol/openid-connect/token",
+            timeout=TIMEOUT,
+            data={
+                "grant_type": "password",
+                "client_id": LOGIN_CLIENT,
+                "username": username,
+                "password": password,
+                "scope": "openid",
+            },
+        )
         return raw.status_code == 200
 
 
@@ -241,6 +266,7 @@ def api():
 
 
 # --- Punto de observación: el buzón del servidor SMTP externo ------------------------------------
+
 
 class Mailbox:
     """Lo que el sistema envió al servidor SMTP externo (Mailpit), filtrado por destinatario."""
@@ -282,6 +308,7 @@ def mailbox():
 
 # --- Navegador (Selenium) ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def browser():
     options = webdriver.ChromeOptions()
@@ -316,8 +343,8 @@ def pytest_runtest_makereport(item, call):
 
 # --- Matriz de trazabilidad: requisito -> tests -> veredictos --------------------------------------
 
-VERDICTS = defaultdict(list)       # FR -> [(test_id, outcome)]
-TESTS = []                         # (test_id, [FR], outcome, reason)
+VERDICTS = defaultdict(list)  # FR -> [(test_id, outcome)]
+TESTS = []  # (test_id, [FR], outcome, reason)
 
 
 def _test_id(item):
@@ -339,9 +366,14 @@ def _record_verdict(item, report):
         elif report.failed:
             crash = getattr(report.longrepr, "reprcrash", None)
             entries = getattr(getattr(report.longrepr, "reprtraceback", None), "reprentries", [])
-            where = [e.reprfileloc for e in entries if getattr(e, "reprfileloc", None)
-                     and Path(e.reprfileloc.path).name in ("pages.py", "conftest.py") or
-                     getattr(e, "reprfileloc", None) and Path(e.reprfileloc.path).name.startswith("test_")]
+            where = [
+                e.reprfileloc
+                for e in entries
+                if getattr(e, "reprfileloc", None)
+                and Path(e.reprfileloc.path).name in ("pages.py", "conftest.py")
+                or getattr(e, "reprfileloc", None)
+                and Path(e.reprfileloc.path).name.startswith("test_")
+            ]
             location = f"{Path(where[-1].path).name}:{where[-1].lineno} " if where else ""
             message = crash.message if crash else str(report.longrepr)
             reason = (location + " ".join(message.split()))[:300]
@@ -368,9 +400,16 @@ def pytest_terminal_summary(terminalreporter):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "trazabilidad.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         verdict_word = {"passed": "PASS", "failed": "FAIL", "inconclusive": "INCONCLUSO"}
-        rows = [f"{verdict_word[o]:<10} {tid:<6} {','.join(frs):<22} {node}" + (f"  | {why}" if why else "")
-                for tid, frs, o, why, node in TESTS]
+        rows = [
+            f"{verdict_word[o]:<10} {tid:<6} {','.join(frs):<22} {node}" + (f"  | {why}" if why else "")
+            for tid, frs, o, why, node in TESTS
+        ]
         (folder / "veredictos.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
-        (folder / "veredictos.json").write_text(json.dumps(
-            [{"id": t, "fr": f, "veredicto": o, "motivo": w, "test": n} for t, f, o, w, n in TESTS],
-            ensure_ascii=False, indent=1), encoding="utf-8")
+        (folder / "veredictos.json").write_text(
+            json.dumps(
+                [{"id": t, "fr": f, "veredicto": o, "motivo": w, "test": n} for t, f, o, w, n in TESTS],
+                ensure_ascii=False,
+                indent=1,
+            ),
+            encoding="utf-8",
+        )

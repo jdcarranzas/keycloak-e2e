@@ -4,6 +4,7 @@ Un correo enviado al servidor SMTP de la organización es una salida del sistema
 oráculo es el buzón de Mailpit, filtrado por la dirección única del test. La aceptación de la
 invitación (FR-12) necesita un navegador: está en test_ui_scenarios.py (U3, U5).
 """
+
 import pytest
 
 from conftest import REALM, new_suffix
@@ -63,4 +64,4 @@ def test_t37_inviting_an_existing_user_emails_that_user(api, mailbox, unique, un
     assert api.invite_existing(org_id, user_id).status == 204
     messages = mailbox.wait_for(email)
     assert len(messages) == 1
-    assert api.member(org_id, user_id) is None          # invitar no es agregar: falta que acepte
+    assert api.member(org_id, user_id) is None  # invitar no es agregar: falta que acepte

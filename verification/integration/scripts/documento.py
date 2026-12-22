@@ -12,9 +12,11 @@ Escribe results/req-13/trazabilidad.txt y termina con código 1 (sin tocar el do
   - algún ID de la tabla de diseño no tiene veredicto en la corrida de referencia, o al revés;
   - el texto del documento (fuera del bloque VEREDICTOS) no cita algún ID del runner, o cita un ID que el runner no tiene.
 """
+
 import os
 import re
 import sys
+
 sys.stdout.reconfigure(encoding="utf-8")
 
 D2 = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
@@ -100,7 +102,10 @@ base = lambda i: re.sub(r"(\[.*\]|\.fix|b)$", "", i) if i != "C-T.fix" else "C-T
 
 
 def bloque_veredictos():
-    filas = ["| Suite | Veredicto | ID | Hallazgo | Descripción (tal como la imprime el runner) |", "|---|---|---|---|---|"]
+    filas = [
+        "| Suite | Veredicto | ID | Hallazgo | Descripción (tal como la imprime el runner) |",
+        "|---|---|---|---|---|",
+    ]
     for s, v, i, h, d in veredictos:
         filas.append(f"| {s} | **{v}** | {i.replace('[', '[')} | {h.strip('[]')} | {d.replace('|', '/')} |")
     return "\n".join(filas)

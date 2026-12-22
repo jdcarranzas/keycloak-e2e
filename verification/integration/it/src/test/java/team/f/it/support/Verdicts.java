@@ -1,20 +1,23 @@
 package team.f.it.support;
 
-import java.util.Optional;
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.TestWatcher;
 
+import java.util.Optional;
+
 /**
- * Veredicto por test (PDF §3.4 "report a verdict for each test"): escribe en
- * {@code results/<suite>/<run>/veredictos.txt} una línea {@code PASS|FAIL|ERROR|SKIP <ID y nombre> <ms>}.
+ * Veredicto por test (PDF §3.4 "report a verdict for each test"): escribe en {@code
+ * results/<suite>/<run>/veredictos.txt} una línea {@code PASS|FAIL|ERROR|SKIP <ID y nombre> <ms>}.
  * FAIL = una aserción del contrato no se cumplió; ERROR = el test no pudo llegar a la aserción
  * (fixture, conexión…). Se distinguen porque significan cosas distintas en los hallazgos.
  */
-public class Verdicts implements TestWatcher, BeforeTestExecutionCallback, AfterTestExecutionCallback {
+public class Verdicts
+        implements TestWatcher, BeforeTestExecutionCallback, AfterTestExecutionCallback {
 
-    private static final ExtensionContext.Namespace NS = ExtensionContext.Namespace.create(Verdicts.class);
+    private static final ExtensionContext.Namespace NS =
+            ExtensionContext.Namespace.create(Verdicts.class);
 
     @Override
     public void beforeTestExecution(ExtensionContext ctx) {
@@ -50,11 +53,17 @@ public class Verdicts implements TestWatcher, BeforeTestExecutionCallback, After
     private static void write(ExtensionContext ctx, String verdict, Throwable cause) {
         Long ms = ctx.getStore(NS).get("ms", Long.class);
         String why = cause == null ? "" : "  ← " + firstLine(cause);
-        Results.log("veredictos.txt", String.format("%-5s %s  (%d ms)%s", verdict, name(ctx), ms == null ? -1 : ms, why));
+        Results.log(
+                "veredictos.txt",
+                String.format("%-5s %s  (%d ms)%s", verdict, name(ctx), ms == null ? -1 : ms, why));
     }
 
     private static String name(ExtensionContext ctx) {
-        String parent = ctx.getParent().filter(p -> p.getTestMethod().isPresent()).map(ExtensionContext::getDisplayName).orElse(null);
+        String parent =
+                ctx.getParent()
+                        .filter(p -> p.getTestMethod().isPresent())
+                        .map(ExtensionContext::getDisplayName)
+                        .orElse(null);
         return parent == null ? ctx.getDisplayName() : parent + " " + ctx.getDisplayName();
     }
 

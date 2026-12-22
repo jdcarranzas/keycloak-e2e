@@ -8,6 +8,7 @@ Técnica: tabla de decisión.
         R3  N  UNMANAGED  -> sí   ("unmanaged members ... are still able to authenticate")
         R4  N  MANAGED    -> no   ("the organization members cannot authenticate")
 """
+
 import pytest
 
 from conftest import new_suffix
@@ -25,16 +26,21 @@ def member_of(api, unique, unique_domain):
         if not enabled:
             assert api.update_org(org_id, enabled=False).status == 204
         return org_id, user_id, username
+
     return make
 
 
 @pytest.mark.fr("FR-13")
-@pytest.mark.parametrize("enabled, membership_type, can_login", [
-    (True, "UNMANAGED", True),     # T38 R1
-    (True, "MANAGED", True),       # T39 R2
-    (False, "UNMANAGED", True),    # T40 R3
-    (False, "MANAGED", False),     # T41 R4
-], ids=["T38", "T39", "T40", "T41"])
+@pytest.mark.parametrize(
+    "enabled, membership_type, can_login",
+    [
+        (True, "UNMANAGED", True),  # T38 R1
+        (True, "MANAGED", True),  # T39 R2
+        (False, "UNMANAGED", True),  # T40 R3
+        (False, "MANAGED", False),  # T41 R4
+    ],
+    ids=["T38", "T39", "T40", "T41"],
+)
 def test_who_can_authenticate(api, member_of, enabled, membership_type, can_login):
     _, _, username = member_of(membership_type, enabled)
     assert api.can_login(username) is can_login

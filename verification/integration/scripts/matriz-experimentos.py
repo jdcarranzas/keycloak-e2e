@@ -7,11 +7,18 @@
 
 Columnas: las corridas intactas indicadas + todas las results/<suite>/2*-E* (experimentos).
 """
-import glob, os, re, sys
+
+import glob
+import os
+import re
+import sys
 
 suite, intactas = sys.argv[1], sys.argv[2:]
 runs = [(f"intacta-{i + 1}", p) for i, p in enumerate(intactas)]
-exps = sorted(glob.glob(f"results/{suite}/2*-E*"), key=lambda p: [int(x) for x in re.search(r"E([0-9.]+)$", p).group(1).split(".")])
+exps = sorted(
+    glob.glob(f"results/{suite}/2*-E*"),
+    key=lambda p: [int(x) for x in re.search(r"E([0-9.]+)$", p).group(1).split(".")],
+)
 runs += [(re.search(r"(E[0-9.]+)$", p).group(1), p.replace(os.sep, "/")) for p in exps]
 VERD = {"PASS", "FAIL", "ERROR", "SKIP"}
 data, order = {}, []

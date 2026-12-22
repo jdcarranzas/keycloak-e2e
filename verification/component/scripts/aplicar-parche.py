@@ -7,6 +7,7 @@ adaptan a CRLF si el archivo usa CRLF (la copia de Keycloak está en Windows con
 original debe aparecer EXACTAMENTE una vez; si no, no se toca el archivo y se sale con código 2.
 Se usa este formato y no `git apply` porque los diffs unificados fallan con los finales de línea mixtos.
 """
+
 import runpy
 import sys
 

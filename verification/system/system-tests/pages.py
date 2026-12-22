@@ -7,12 +7,18 @@ tiempo fijo. El experimento E2.2 cambia `_settle` para mostrar qué pasa sin ell
 Selectores tomados de la propia Admin Console (data-testid) y confirmados con un sondeo contra el
 sistema desplegado (bitacora/2026-12-07-req00-a-req06.md).
 """
+
 import os
 import time
 from urllib.parse import urlparse
 
-from selenium.common.exceptions import (ElementClickInterceptedException, NoSuchElementException,
-                                        StaleElementReferenceException, TimeoutException, WebDriverException)
+from selenium.common.exceptions import (
+    ElementClickInterceptedException,
+    NoSuchElementException,
+    StaleElementReferenceException,
+    TimeoutException,
+    WebDriverException,
+)
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -36,6 +42,7 @@ class _Page:
     def _click(self, locator):
         """Clic sobre un elemento localizado de nuevo en cada intento: la UI de React re-renderiza las
         tablas y un nodo obtenido antes puede ya no pertenecer al documento (se vio en U4, ver bitácora)."""
+
         def attempt(driver):
             try:
                 element = driver.find_element(*locator)
@@ -49,6 +56,7 @@ class _Page:
                 if "does not belong to the document" in str(error):
                     return False
                 raise
+
         self.wait.until(attempt)
 
     def _type(self, locator, text):
@@ -59,15 +67,16 @@ class _Page:
     def _settle(self, condition):
         """Espera a que el sistema muestre el efecto de una acción (E2.2 la reemplaza)."""
         mode = os.environ.get("E22_WAIT", "")
-        if mode == "none":                 # E2.2a: leer la página sin esperar al sistema
+        if mode == "none":  # E2.2a: leer la página sin esperar al sistema
             return
-        if mode.startswith("sleep"):       # E2.2b: un tiempo fijo en lugar de una condición
+        if mode.startswith("sleep"):  # E2.2b: un tiempo fijo en lugar de una condición
             time.sleep(float(mode[5:] or 1))
             return
         self.wait.until(condition)
 
 
 # --- Administrador: Admin Console --------------------------------------------------------------------
+
 
 class AdminConsole(_Page):
     """Admin Console del realm master, administrando el realm bajo prueba."""
@@ -80,7 +89,7 @@ class AdminConsole(_Page):
         self.driver.get(f"{self.url}/admin/master/console/#/{self.realm}/organizations")
         console = _testid("nav-item-organizations")
         self.wait.until(lambda d: d.find_elements(By.ID, "username") or d.find_elements(*console))
-        if self.driver.find_elements(By.ID, "username"):       # si la sesión del admin sigue viva, no hay formulario
+        if self.driver.find_elements(By.ID, "username"):  # si la sesión del admin sigue viva, no hay formulario
             self._type((By.ID, "username"), username)
             self._type((By.ID, "password"), password)
             self._click((By.ID, "kc-login"))
@@ -97,8 +106,11 @@ class OrganizationsPage(_Page):
 
     def open(self):
         self.driver.get(f"{self.url}/admin/master/console/#/{self.realm}/organizations")
-        self.wait.until(EC.presence_of_element_located(
-            (By.CSS_SELECTOR, "[data-testid=addOrganization],[data-testid=no-organizations-empty-action]")))
+        self.wait.until(
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "[data-testid=addOrganization],[data-testid=no-organizations-empty-action]")
+            )
+        )
         return self
 
     def create(self, name, domains=(), description=""):
@@ -132,7 +144,7 @@ class OrganizationsPage(_Page):
 
     def open_org(self, name):
         assert self.row(name) is not None, f"la organización {name} no aparece en la lista"
-        self._click((By.PARTIAL_LINK_TEXT, name))   # el enlace incluye la marca "Disabled"
+        self._click((By.PARTIAL_LINK_TEXT, name))  # el enlace incluye la marca "Disabled"
         self._visible(_testid("organization-tabs"))
         return OrganizationPage(self.driver, self.url, name)
 
@@ -177,14 +189,15 @@ class OrganizationPage(_Page):
         search.send_keys(username, Keys.ENTER)
         rows = (By.CSS_SELECTOR, "[role=dialog] tbody tr")
         self.wait.until(lambda d: (lambda found: len(found) == 1 and username in found[0].text)(d.find_elements(*rows)))
-        self._click((By.XPATH, f"//*[@role='dialog']//tbody//tr[.//*[normalize-space()='{username}']]//input[@type='checkbox']"))
+        self._click(
+            (By.XPATH, f"//*[@role='dialog']//tbody//tr[.//*[normalize-space()='{username}']]//input[@type='checkbox']")
+        )
         self._click((By.XPATH, "//*[@role='dialog']//button[normalize-space()='Add']"))
         return self.notification()
 
     def members(self):
         self.members_tab()
-        self.wait.until(EC.presence_of_element_located(
-            (By.CSS_SELECTOR, "[data-testid=empty-state], table tbody tr")))
+        self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "[data-testid=empty-state], table tbody tr")))
         return [row.text for row in self.driver.find_elements(By.CSS_SELECTOR, "table tbody tr")]
 
     # --- Invitaciones (FR-10, FR-11)
@@ -195,7 +208,9 @@ class OrganizationPage(_Page):
 
     def invite(self, email, first_name="", last_name=""):
         self.invitations_tab()
-        self._click((By.XPATH, "//button[@data-testid='invite-new-user-empty-action' or normalize-space()='Invite member']"))
+        self._click(
+            (By.XPATH, "//button[@data-testid='invite-new-user-empty-action' or normalize-space()='Invite member']")
+        )
         menu = self.driver.find_elements(By.XPATH, "//*[@role='menuitem'][normalize-space()='Invite new user']")
         if menu:
             menu[0].click()
@@ -208,8 +223,9 @@ class OrganizationPage(_Page):
 
     def invitations(self):
         self.invitations_tab()
-        self.wait.until(EC.presence_of_element_located(
-            (By.CSS_SELECTOR, "[data-testid=empty-state]:not([hidden]), table tbody tr")))
+        self.wait.until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "[data-testid=empty-state]:not([hidden]), table tbody tr"))
+        )
         return [row.text for row in self.driver.find_elements(By.CSS_SELECTOR, "table tbody tr")]
 
     # --- Eliminar (FR-14)
@@ -222,6 +238,7 @@ class OrganizationPage(_Page):
 
 # --- Usuario final: páginas de login, registro y cuenta del realm -----------------------------------
 
+
 class RealmLogin(_Page):
     """Login del usuario final en la consola de cuenta del realm (login en dos pasos: Organizations)."""
 
@@ -233,15 +250,16 @@ class RealmLogin(_Page):
         self.realm = realm
 
     def _in_account_console(self):
-        path = urlparse(self.driver.current_url).path            # la ruta, no el redirect_uri de la query
+        path = urlparse(self.driver.current_url).path  # la ruta, no el redirect_uri de la query
         return path.startswith(f"/realms/{self.realm}/account") and not self.driver.find_elements(By.ID, "kc-login")
 
     def _submit(self):
         button = self._visible((By.ID, "kc-login"))
         button.click()
-        self._settle(EC.staleness_of(button))                      # el sistema respondió: la página cambió
-        self._settle(lambda d: self._in_account_console() or d.find_elements(By.ID, "kc-login")
-                     or d.find_elements(*self.ERROR))
+        self._settle(EC.staleness_of(button))  # el sistema respondió: la página cambió
+        self._settle(
+            lambda d: self._in_account_console() or d.find_elements(By.ID, "kc-login") or d.find_elements(*self.ERROR)
+        )
 
     def login(self, username, password):
         """Devuelve (entró, mensaje): entró=True solo si llegó a la consola de cuenta del realm."""
@@ -249,10 +267,10 @@ class RealmLogin(_Page):
         self.driver.get(f"{self.url}/realms/{self.realm}/account")
         self._type((By.ID, "username"), username)
         if not self.driver.find_elements(By.ID, "password"):
-            self._submit()                                         # primer paso: identidad
+            self._submit()  # primer paso: identidad
         if self.driver.find_elements(By.ID, "password"):
             self._type((By.ID, "password"), password)
-            self._submit()                                         # segundo paso: credencial
+            self._submit()  # segundo paso: credencial
         errors = [e.text for e in self.driver.find_elements(*self.ERROR) if e.text.strip()]
         return self._in_account_console(), " ".join(errors)
 
@@ -263,8 +281,11 @@ class InvitationLink(_Page):
     def open(self, link):
         self.driver.delete_all_cookies()
         self.driver.get(link)
-        self.wait.until(lambda d: d.find_elements(By.ID, "kc-register-form") or d.find_elements(By.ID, "kc-page-title")
-                        or d.find_elements(By.CSS_SELECTOR, "h1"))
+        self.wait.until(
+            lambda d: d.find_elements(By.ID, "kc-register-form")
+            or d.find_elements(By.ID, "kc-page-title")
+            or d.find_elements(By.CSS_SELECTOR, "h1")
+        )
         return self
 
     def shows_registration(self):
@@ -287,7 +308,7 @@ class InvitationLink(_Page):
         self._type((By.ID, "lastName"), last_name)
         form = self.driver.find_element(By.ID, "kc-register-form")
         self._click((By.CSS_SELECTOR, "#kc-register-form [type=submit]"))
-        self._settle(EC.staleness_of(form))      # el sistema respondió: la página se reemplazó
+        self._settle(EC.staleness_of(form))  # el sistema respondió: la página se reemplazó
 
     def register(self, username, password, first_name="Invitada", last_name="Prueba"):
         self.submit_registration(username, password, first_name, last_name)
