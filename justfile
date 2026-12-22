@@ -52,6 +52,7 @@ fmt: tools
 lint: tools
     bash scripts/check-paths.sh
     bash scripts/check-versions.sh
+    {{tool}} {{py}} python scripts/check_defects.py
     {{env}}; for f in $(git ls-files '*Dockerfile*'); do {{tool}} "$HADOLINT_IMAGE" hadolint --no-color "$f"; done
     {{tool}} {{py}} yamllint -s $(git ls-files '*.yml' '*.yaml')
     {{env}}; {{tool}} -w platform/terraform --entrypoint sh "$TFLINT_IMAGE" -c 'tflint --init >/dev/null && tflint --recursive --format compact'

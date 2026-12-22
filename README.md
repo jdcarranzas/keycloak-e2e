@@ -61,13 +61,27 @@ Deployment with Terraform and day-2 operation: `platform/deploy/DESPLIEGUE.md` a
 | System (D3) | `verification/system/` | Black-box API and UI scenarios, fault experiments, exploratory session |
 | Quality (D4) | `verification/quality/` | Performance, scalability, security, deployability, integrability and modifiability scenarios |
 
-The figures in `verification/` were measured on the `999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical: they are not
-figures of the deployed image.
+### Results on Keycloak 26.8.4
+
+| Suite | What was tested | Pass | Expected failures | Evidence |
+|---|---|---|---|---|
+| System (KC-08) | Published image, two replicas behind HAProxy | 54 | 3 | [KC-08](verification/system/evidence/KC-08-imagen-publicada.md) |
+| Integration (KC-09) | Published image, with Testcontainers | 42 | 12 | [KC-09](verification/integration/evidence/KC-09-imagen-publicada.md) |
+| Component (KC-10) | Source code of tag 26.8.4, not the published image | 115 | 0 | [KC-10](verification/component/evidence/KC-10-fuentes-26.8.4.md) |
+
+An expected failure is a known defect or an accepted version difference: the suite fails if it starts to pass. Quality (D4) has
+not been measured on 26.8.4 yet. The figures of the course deliveries, also in `verification/`, come from the
+`999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical.
+
+There are **15 known open defects**: 10 in Keycloak and 5 elsewhere (the platform, Keycloak's documentation, a test setup and a
+custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 
 ## Project status
 
-Batch 01 is done: one repo, one version, one CI that publishes the image. Next: run the four levels against that image
-(batch 02), then the full deploy–verify–break–recover cycle (batch 03).
+Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is in progress: the system and integration
+suites run against that image, the component suite runs on its source release, and the known defects are in one registry. Next in
+batch 02: the quality scenarios on the Terraform deployment, and the fixes they call for in the platform. Then the full
+deploy–verify–break–recover cycle (batch 03).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
 verification files, by first version of each file. The performance, scalability and security scenarios (QS-1 to QS-3) were done
