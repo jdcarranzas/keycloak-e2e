@@ -49,16 +49,19 @@ Qué se corrige en la copia y por qué: [`results/version-bajo-prueba.md`](resul
 
 ### Suites
 
-**Runner (REQ-11)**, un comando para una, varias o todas las suites, con veredicto por test:
+**Runner (KC-09)**, desde la raíz del repo. Prueba la imagen de `prod.tfvars`, o la de `KC_IMAGE`:
 
-```powershell
-pwsh ./run-tests.ps1                         # s1, s3, s4, s2-proveedor, s2-consumidor, flujos
-pwsh ./run-tests.ps1 -Suite flujos           # una suite
-pwsh ./run-tests.ps1 -Experiment E3.2 -ExperimentSuite s3   # inyectar una falla en una suite
+```bash
+just verify-integration                          # req00, s1, s3, s4, s2 (proveedor), flujos
+just verify-integration flujos                   # una suite
+just verify-integration smoke                    # el subconjunto que corre en cada PR (@Tag("pr"))
+EXPERIMENT=E3.2 just verify-integration s3       # inyectar una falla en una suite
 ```
 
-Salida: `results/<yyyyMMdd-HHmmss>/resumen.txt` (`PASS|FAIL|ERROR <ID> [H-#] <descripción>`) y una carpeta por suite.
-Exit 0/1/2 como en D1. Detalle: [`evidence/runner-REQ-11.md`](evidence/runner-REQ-11.md).
+El lado consumidor de S2 corre en `just test`. Salida: `results/<yyyyMMdd-HHmmss>/`, una carpeta por suite con `verdicts.txt`.
+Exit 0 = todo como se espera; 1 = un veredicto inesperado; 2 = ERROR (inconcluso, o quedó algo vivo). Los FAIL conocidos son fallos
+esperados estrictos (`docs/DEFECTOS.md`). Reemplaza a `run-tests.ps1` (REQ-11), que solo corría en PowerShell; las reglas de
+veredicto son las mismas: [`evidence/runner-REQ-11.md`](evidence/runner-REQ-11.md).
 
 Por debajo, cada suite también se puede correr sola con los scripts de bash (REQ-05):
 

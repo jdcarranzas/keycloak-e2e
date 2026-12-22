@@ -10,8 +10,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.AriaRole;
 
 import eu.rekawek.toxiproxy.model.ToxicDirection;
 
@@ -54,7 +56,8 @@ import java.util.UUID;
  * en estado sano antes de cada test.
  *
  * <p>Experimentos: E3.1 (puerto SMTP del realm sin servidor), E3.2 (timeout SMTP del realm a 30 s),
- * E3.3 (el oráculo de M2 deja de normalizar el destinatario esperado).
+ * E3.3 (el oráculo de M2 deja de normalizar el destinatario esperado), E3.4 (el usuario nuevo llega
+ * al inicio de sesión, que tiene un enlace "Register", y no al registro).
  */
 @Tag("s3")
 @ExtendWith(Verdicts.class)
@@ -115,6 +118,7 @@ class S3KeycloakSmtpTest {
     // ---------------------------------------------------------------- conectividad
 
     @Test
+    @Tag("pr")
     @DisplayName("M1 conectividad: invitar entrega exactamente un correo al buzón del destinatario")
     void m1() {
         Resp r = invite("m1@acme.test");
@@ -204,10 +208,21 @@ class S3KeycloakSmtpTest {
                         orgId);
 
         String pageA, pageB;
+        boolean formA, buttonA;
         try (BrowserContext ctx = browser.newContext()) {
             Page p = ctx.newPage();
-            p.navigate(linkA);
+            p.navigate(opened(linkA));
             pageA = p.locator("body").innerText();
+            // El formulario que envía el registro y su botón, sea <button> o <input type=submit>.
+            Locator form = p.locator("form[action*='/login-actions/registration']");
+            formA = form.isVisible();
+            buttonA =
+                    form.getByRole(
+                                    AriaRole.BUTTON,
+                                    new Locator.GetByRoleOptions()
+                                            .setName("Register")
+                                            .setExact(true))
+                            .isVisible();
             p.screenshot(
                     new Page.ScreenshotOptions()
                             .setPath(Results.runDir().resolve("M3a-registro.png")));
@@ -251,8 +266,13 @@ class S3KeycloakSmtpTest {
                                 "K3-03: enlace del correo (existente) = ORG_INVITATION.INVITE_LINK"),
                 () ->
                         assertTrue(
-                                pageA.contains("Register"),
+                                formA,
                                 "K3-03: el enlace de un usuario nuevo lleva al registro: "
+                                        + oneLine(pageA)),
+                () ->
+                        assertTrue(
+                                buttonA,
+                                "K3-03: el registro tiene un botón Register visible: "
                                         + oneLine(pageA)),
                 () ->
                         assertTrue(
@@ -261,7 +281,25 @@ class S3KeycloakSmtpTest {
                                         + oneLine(pageB)));
     }
 
+    /**
+     * Lo que abre el usuario nuevo de M3. E3.4: el inicio de sesión del realm, con registro activo.
+     */
+    private String opened(String link) {
+        if (!"E3.4".equals(Results.experiment())) return link;
+        Resp r =
+                kc.put(
+                        "/admin/realms/" + realm,
+                        KcAdmin.obj().put("realm", realm).put("registrationAllowed", true));
+        assertEquals(204, r.status(), "E3.4: activar el registro: " + r);
+        String realmUrl = env.kcUrl() + "/realms/" + realm;
+        return realmUrl
+                + "/protocol/openid-connect/auth?client_id=account&response_type=code&scope=openid&redirect_uri="
+                + realmUrl
+                + "/account/";
+    }
+
     @Test
+    @Tag("pr")
     @DisplayName("M4 negativo: invitación pendiente o ya miembro → 409 y ningún correo nuevo")
     void m4() {
         Resp first = invite("m4@acme.test");
@@ -309,6 +347,7 @@ class S3KeycloakSmtpTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "M5 negativo: email inválido → 400, ningún correo y ninguna fila en ORG_INVITATION")
     void m5() {

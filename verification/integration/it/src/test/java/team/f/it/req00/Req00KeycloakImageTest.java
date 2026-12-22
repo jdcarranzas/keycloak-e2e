@@ -45,7 +45,8 @@ import java.util.List;
 class Req00KeycloakImageTest {
 
     private static final DockerImageName PG =
-            DockerImageName.parse(System.getProperty("image.postgres"));
+            DockerImageName.parse(System.getProperty("image.postgres"))
+                    .asCompatibleSubstituteFor("postgres");
     private static final Path RESULTS =
             Path.of(System.getProperty("results.dir", "target/results"));
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -70,13 +71,15 @@ class Req00KeycloakImageTest {
                         + OffsetDateTime.now());
         report.addAll(KeycloakImage.describe());
         report.add("construida_en_esta_corrida=" + !existed + " (ms=" + buildMs + ")");
-        report.add(
-                "distribucion=/build/out/"
-                        + KeycloakImage.DIST_TAR
-                        + " (sha256 en results/req-00/build-dist.log)");
-        report.add(
-                "huella_fuentes_D1=bb37ff478ad2709970b7800ac739e1c545aba231711b1336f4b6094cb89cbac8 (delivery1/results/huella-fuentes.txt)");
-        report.add("commit_upstream=d22c7c587818ecf3517c349e9efa199b24623bbe");
+        if (KeycloakImage.isLegacy()) {
+            report.add(
+                    "distribucion=/build/out/"
+                            + KeycloakImage.DIST_TAR
+                            + " (sha256 en results/req-00/build-dist.log)");
+            report.add(
+                    "huella_fuentes_D1=bb37ff478ad2709970b7800ac739e1c545aba231711b1336f4b6094cb89cbac8 (delivery1/results/huella-fuentes.txt)");
+            report.add("commit_upstream=d22c7c587818ecf3517c349e9efa199b24623bbe");
+        }
 
         Path kcLog = RESULTS.resolve("req-00/arranque-keycloak.log");
         Files.createDirectories(kcLog.getParent());
@@ -134,7 +137,10 @@ class Req00KeycloakImageTest {
                 }
             }
             report.add("serverinfo.features.ORGANIZATION=" + orgFeature);
-            assertEquals("999.0.0-SNAPSHOT", version, "la imagen debe ser la distribución local");
+            assertEquals(
+                    KeycloakImage.expectedVersion(),
+                    version,
+                    "la imagen debe traer la versión de versions.env");
 
             HttpResponse<String> created =
                     send(

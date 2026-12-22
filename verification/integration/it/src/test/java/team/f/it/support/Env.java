@@ -93,7 +93,9 @@ public final class Env implements AutoCloseable {
         this.directDb = directDb;
         this.net = Network.newNetwork();
         this.pg =
-                new PostgreSQLContainer(DockerImageName.parse(System.getProperty("image.postgres")))
+                new PostgreSQLContainer(
+                                DockerImageName.parse(System.getProperty("image.postgres"))
+                                        .asCompatibleSubstituteFor("postgres"))
                         .withNetwork(net)
                         .withNetworkAliases("postgres")
                         .withDatabaseName("keycloak")
@@ -101,7 +103,9 @@ public final class Env implements AutoCloseable {
                         .withPassword("kc-test-only")
                         .withStartupTimeout(AUX_STARTUP);
         this.toxi =
-                new ToxiproxyContainer(DockerImageName.parse(System.getProperty("image.toxiproxy")))
+                new ToxiproxyContainer(
+                                DockerImageName.parse(System.getProperty("image.toxiproxy"))
+                                        .asCompatibleSubstituteFor("ghcr.io/shopify/toxiproxy"))
                         .withNetwork(net)
                         .withNetworkAliases("toxiproxy")
                         .withStartupTimeout(AUX_STARTUP);
@@ -204,7 +208,10 @@ public final class Env implements AutoCloseable {
      */
     public synchronized GenericContainer<?> idp() {
         if (idp == null) {
-            idp = keycloak("idp", "start-dev", "idp-" + label + ".log");
+            // La imagen publicada trae KC_DB=postgres; el IdP usa su H2 propio.
+            idp =
+                    keycloak("idp", "start-dev", "idp-" + label + ".log")
+                            .withEnv("KC_DB", "dev-file");
             long t0 = System.nanoTime();
             idp.start();
             Results.log(

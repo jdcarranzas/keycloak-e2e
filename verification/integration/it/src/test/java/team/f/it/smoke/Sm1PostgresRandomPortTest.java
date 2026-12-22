@@ -24,7 +24,8 @@ import java.sql.Statement;
 class Sm1PostgresRandomPortTest {
 
     private static final DockerImageName PG =
-            DockerImageName.parse(System.getProperty("image.postgres"));
+            DockerImageName.parse(System.getProperty("image.postgres"))
+                    .asCompatibleSubstituteFor("postgres");
 
     @Test
     @DisplayName("SM-1 PostgreSQL efímero, SELECT 1 y puerto mapeado aleatorio")

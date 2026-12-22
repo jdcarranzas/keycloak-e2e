@@ -1,6 +1,6 @@
 <#
   Demo de Delivery 2: corre unos pocos tests REALES de las suites (no son copias) y muestra
-  el veredicto y lo que vio el oraculo. No reemplaza a ../run-tests.ps1 (las 6 suites completas).
+  el veredicto y lo que vio el oraculo. No reemplaza a just verify-integration (las suites completas).
 
     pwsh ./docs/demo-pruebas.ps1 limites    # D3 y D4: nombre de 255 / 256 caracteres (K1)
     pwsh ./docs/demo-pruebas.ps1 romper     # D3 con la columna reducida a 200 (E1.2): debe ponerse en rojo
