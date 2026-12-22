@@ -31,8 +31,6 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
   contra OPA. Las suites nuevas se suman con JUnit en `reports/` y pasan por `scripts/junit.py`.
 - **Defectos conocidos.** `docs/DEFECTOS.md` + `verification/expected-failures.tsv` ya implementan el fallo esperado estricto (H-8).
   KC-11 lo extiende; no hace falta otro mecanismo.
-- **`runbook_url`** de las alertas apunta a `devops-grupo-3`. Moverlo a este repo cambia las anotaciones que compara promtool: se
-  hace en un PR propio con las pruebas actualizadas a la vez.
 
 ---
 

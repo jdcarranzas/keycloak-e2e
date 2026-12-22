@@ -27,7 +27,8 @@ quedan de solo lectura, fuera del control de versiones de este repo.
 
 **Qué cambió al importar:** solo rutas (contexto de build, enlaces y comandos de la documentación) y la limpieza de nombres (D5):
 la lista de participantes del Pre-Mortem pasa a roles y se quita la línea de autoría del README. Los enlaces de las alertas al
-repo original (`runbook_url`) no se tocaron, porque las pruebas de promtool los verifican.
+repo original (`runbook_url`) no se tocaron en la importación, porque las
+pruebas de promtool los verifican; pasaron a este repo después de KC-07.
 
 **Qué quedó por fuera:** nada de lo versionado en el commit. No entran los archivos ignorados del origen (`.env`, `.terraform/`,
 estado de Terraform, respaldos).

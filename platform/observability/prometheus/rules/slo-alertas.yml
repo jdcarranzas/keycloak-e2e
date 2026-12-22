@@ -49,7 +49,7 @@ groups:
             Más del 7.2 % (1 h) o del 3 % (6 h) de las peticiones a /realms/* terminan en 5xx.
             A este ritmo el presupuesto mensual (0.5 %) se agota en horas.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-01-errores-5xx.md
           dashboard: "http://localhost:3000/d/keycloak-slo"
 
       - alert: KeycloakDisponibilidadBurnRateLento
@@ -75,7 +75,7 @@ groups:
             La tasa de errores 5xx consume el presupuesto más rápido de lo sostenible
             (3x en 1 día o 1x en 3 días). Crear ticket y revisar en horario laboral.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-01-errores-5xx.md
 
       # ------------------------------- Latencia -------------------------------
       - alert: KeycloakLatenciaBurnRateAlto
@@ -100,7 +100,7 @@ groups:
           description: >-
             Más del 72 % (1 h) o del 30 % (6 h) de las peticiones a /realms/* tardan más de 250 ms.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-02-latencia.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-02-latencia.md
           dashboard: "http://localhost:3000/d/keycloak-slo"
 
       - alert: KeycloakLatenciaBurnRateLento
@@ -125,7 +125,7 @@ groups:
           description: >-
             Más del 15 % (1 día) o del 5 % (3 días) de las peticiones superan 250 ms.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-02-latencia.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-02-latencia.md
 
       # ------------------------- Política de presupuesto ------------------------
       - alert: KeycloakPresupuestoErrorAgotado
@@ -161,7 +161,7 @@ groups:
           summary: "Ninguna réplica de Keycloak responde"
           description: "Prometheus no puede leer /metrics de ninguna réplica (keycloak-N:9000) hace más de 2 min."
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-01-errores-5xx.md
 
       # Una réplica caída NO afecta a los usuarios (el balanceador la saca del
       # pool), pero la plataforma pierde su redundancia: una segunda falla sería
@@ -177,7 +177,7 @@ groups:
             {{ $labels.instance }} no responde. El balanceador atiende con las réplicas restantes,
             pero una segunda falla dejaría el servicio caído.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-03-replica-caida.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-03-replica-caida.md
 
       # El balanceador no tiene ninguna réplica sana: todo usuario recibe 503 de HAProxy.
       # Se mide en HAProxy y no en Keycloak porque, en ese caso, ninguna petición llega a
@@ -193,7 +193,7 @@ groups:
             Ninguna réplica pasa el health check. El SLI de Keycloak no ve estas peticiones porque no
             llegan a las réplicas: el impacto real solo se ve en las métricas del balanceador.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-01-errores-5xx.md
 
       # 5xx entregados al usuario por el balanceador (503 por cola llena, 504 por timeout,
       # 503 sin réplicas). Keycloak no ve estas respuestas: no llegan a la aplicación.
@@ -223,7 +223,7 @@ groups:
             Más del 7.2 % de las respuestas del balanceador son 5xx (cola llena, timeout o sin réplicas).
             Revisar saturación de las réplicas (RB-02) y el estado de HAProxy en /stats.
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-02-latencia.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-02-latencia.md
 
       - alert: PostgreSQLCaido
         expr: pg_up{job="postgres"} == 0
@@ -234,4 +234,4 @@ groups:
           summary: "PostgreSQL (persistencia de Keycloak) no acepta conexiones"
           description: "postgres_exporter reporta pg_up = 0: Keycloak no puede leer ni escribir datos."
           runbook_url: >-
-            https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+            https://github.com/jdcarranzas/keycloak-e2e/blob/main/platform/observability/runbooks/RB-01-errores-5xx.md
