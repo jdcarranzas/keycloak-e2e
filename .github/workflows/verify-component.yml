@@ -1,0 +1,46 @@
+# Component suites of D1 on the sources of the deployed release (KC-10). Manual and weekly, not on pull requests.
+name: verify-component
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 3"
+permissions:
+  contents: read
+jobs:
+  component:
+    name: component (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: datos, tiers: datos}
+          - {name: java, tiers: logica api pit}
+          - {name: ui, tiers: ui}
+    env:
+      M2_CACHE: ${{ github.workspace }}/.keycloak/m2
+      PNPM_STORE: ${{ github.workspace }}/.keycloak/pnpm-store
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        if: matrix.name != 'datos'
+        with:
+          path: ${{ matrix.name == 'java' && env.M2_CACHE || env.PNPM_STORE }}
+          key: component-${{ matrix.name }}-${{ hashFiles('versions.env', 'verification/component/patches/*.patch') }}
+      - name: Component suite
+        env:
+          TIERS: ${{ matrix.tiers }}
+        run: |
+          mkdir -p "$M2_CACHE" "$PNPM_STORE"
+          # shellcheck disable=SC2086 # a list of tiers
+          bash verification/component/scripts/verify-component.sh $TIERS
+      - name: Figures with their scope
+        if: always() && matrix.name == 'java'
+        run: cat verification/component/results/2*/alcance.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: verify-component-${{ matrix.name }}
+          path: verification/component/results/
+          retention-days: 30

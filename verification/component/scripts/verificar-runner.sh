@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# REQ-06 · Verifica que el comando único (run-tests.ps1) detecta una falla en cada tier y una BD caída.
+# REQ-06 · Verifica que el runner (verify-component.sh) detecta una falla en cada tier y una BD caída.
 # Para cada experimento: inyecta UNA falla, ejecuta el runner completo y revierte. Desde la raíz del repo:
 #   bash verification/component/scripts/verificar-runner.sh [R-1 R-2 ...] > verification/component/results/runner-fallas-inyectadas.txt 2>&1
+# Antes: bash verification/component/scripts/verify-component.sh db-up; al terminar, db-down.
 # Sin argumentos ejecuta todos los experimentos; con argumentos, solo los indicados.
 set -uo pipefail
-. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+# shellcheck disable=SC1091 # own file
+. "$(git rev-parse --show-toplevel)/verification/component/scripts/entorno.sh"   # isolated project and sources (KC-10)
 root=$(git rev-parse --show-toplevel)
-KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
+KC="$KEYCLOAK_SRC"  # scripts/fetch-keycloak.sh
 d1="$root/verification/component"; S="$d1/scripts"; M="$S/mutaciones"
 cd "$d1" || exit 1
 
 runner() {
-  pwsh -NoProfile -File ./run-tests.ps1 2>&1 | sed 's/\x1b\[[0-9;]*m//g' \
-    | grep -E "^(FAIL|ERROR)|^===|exit code:" | head -60
+  KEEP_DB=1 bash scripts/verify-component.sh datos logica api ui 2>&1 | grep -E "^(FAIL|ERROR)|^===|exit [0-9]" | head -60
   echo "# exit code del runner: ${PIPESTATUS[0]}"
 }
 psqlx() { docker compose exec -T kc-db psql -U keycloak -d keycloak -c "$1" 2>&1; }
@@ -53,7 +54,7 @@ echo "## revertir: docker compose start kc-db"
 docker compose start kc-db 2>&1
 # shellcheck disable=SC2034 # retry counter; only the number of attempts matters
 for i in $(seq 1 60); do
-  st=$(docker inspect -f '{{.State.Health.Status}}' team-f-delivery1-kc-db-1 2>/dev/null)
+  st=$(docker inspect -f '{{.State.Health.Status}}' keycloak-verify-d1-kc-db-1 2>/dev/null)
   [[ "$st" == "healthy" ]] && { echo "kc-db: $st"; break; }; sleep 2
 done
 echo

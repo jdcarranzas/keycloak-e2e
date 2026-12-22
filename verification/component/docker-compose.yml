@@ -104,14 +104,15 @@ services:
       - ${KEYCLOAK_SRC:-../../.keycloak/src}:/workspace/keycloak
       - ./docker/java-tests:/scripts:ro
       - ./results:/results
-      - m2-cache:/root/.m2
+      # M2_CACHE and PNPM_STORE: a host folder in CI, where actions/cache keeps it between runs (KC-10).
+      - ${M2_CACHE:-m2-cache}:/root/.m2
     entrypoint: ["bash", "/scripts/run-java.sh"]
 
   # vitest en keycloak/js/apps/admin-ui (Node y pnpm en las versiones de keycloak/js/pom.xml).
   ui-tests:
     # Base node:24.22.2-bookworm-slim + libssl3/libicu72 para Kiota (ver docker/ui-tests/Dockerfile).
     build: ./docker/ui-tests
-    image: team-f-delivery1/ui-tests:node-24.22.2-pnpm-11.1.1
+    image: ${UI_TESTS_IMAGE:-team-f-delivery1/ui-tests:node-24.22.2-pnpm-11.1.1}
     profiles: ["tests"]
     working_dir: /workspace/keycloak/js
     environment:
@@ -122,7 +123,7 @@ services:
       - ./docker/ui-tests:/scripts:ro
       - ./results:/results
       # node_modules en volúmenes nombrados: más rápido que el montaje de Windows y no ensucia el repo.
-      - pnpm-store:/pnpm-store
+      - ${PNPM_STORE:-pnpm-store}:/pnpm-store
       - nm-root:/workspace/keycloak/js/node_modules
       - nm-admin-ui:/workspace/keycloak/js/apps/admin-ui/node_modules
       - nm-ui-shared:/workspace/keycloak/js/libs/ui-shared/node_modules

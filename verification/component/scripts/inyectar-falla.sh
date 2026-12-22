@@ -5,7 +5,7 @@
 #
 #   java (por defecto): <tests> es el patrón -Dtest de surefire  -> docker compose run --rm java-tests test <tests>
 #   ui:                 <tests> es el filtro de archivo de vitest  -> docker compose run --rm ui-tests test <tests>
-#   runner:             ejecuta el comando unico de REQ-06 (pwsh run-tests.ps1, todos los tiers); <tests> se ignora
+#   runner:             ejecuta el runner (verify-component.sh datos logica api ui, con la BD ya creada: db-up); <tests> se ignora
 #
 # <mutacion.py> define REEMPLAZOS = [("texto exacto original", "texto mutado"), ...]. Los textos se escriben con
 # "\n"; el script los adapta a CRLF si el archivo usa CRLF. Cada texto original debe aparecer EXACTAMENTE una vez
@@ -13,11 +13,12 @@
 # Pasos: aplica la mutación -> muestra el diff -> ejecuta los tests -> REVIERTE con `git checkout` -> verifica
 # que el archivo quedó idéntico a HEAD. Imprime todo en stdout.
 set -uo pipefail
-. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+# shellcheck disable=SC1091 # own file
+. "$(git rev-parse --show-toplevel)/verification/component/scripts/entorno.sh"   # isolated project and sources (KC-10)
 
 id="$1"; file="$2"; tests="$3"; mutation="$4"; tier="${5:-java}"
 root=$(git rev-parse --show-toplevel)
-KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
+KC="$KEYCLOAK_SRC"  # scripts/fetch-keycloak.sh
 target="$KC/$file"
 
 echo "=== Experimento $id ($tier): $(date -Iseconds)"
@@ -47,8 +48,8 @@ git -C "$KC" --no-pager diff -U1 -- "$file" | sed 's/\r$//'
 
 echo "--- ejecución:"
 if [[ "$tier" == "runner" ]]; then
-  # Corre el comando unico de REQ-06 (todos los tiers) y muestra solo resumenes y lo que no sea PASS.
-  ( cd "$root/verification/component" && pwsh -NoProfile -File ./run-tests.ps1 2>&1 )     | sed 's/\[[0-9;]*m//g' | grep -E "^(FAIL|ERROR)|^===|exit code:" | head -60
+  # Corre los cuatro tiers y muestra solo resumenes y lo que no sea PASS.
+  KEEP_DB=1 bash "$root/verification/component/scripts/verify-component.sh" datos logica api ui 2>&1 | grep -E "^(FAIL|ERROR)|^===|exit [0-9]" | head -60
 elif [[ "$tier" == "ui" ]]; then
   ( cd "$root/verification/component" && docker compose run --rm ui-tests test "$tests" 2>&1 ) \
     | sed 's/\x1b\[[0-9;]*m//g' | grep -E "✓|×|AssertionError|Expected|Received|expected|Tests |terminó" | head -60

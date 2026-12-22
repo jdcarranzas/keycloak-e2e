@@ -1,0 +1,54 @@
+diff --git a/services/pom.xml b/services/pom.xml
+index 712724c..863155d 100755
+--- a/services/pom.xml
++++ b/services/pom.xml
+@@ -604,6 +604,7 @@
+                                 <param>org.keycloak.organization.validator.OrganizationMemberValidatorTest</param>
+                                 <param>org.keycloak.organization.admin.resource.OrganizationResourceTest</param>
+                                 <param>org.keycloak.organization.admin.resource.OrganizationsResourceTest</param>
++                                <param>org.keycloak.organization.admin.resource.OrganizationsResourceAliasTest</param>
+                             </targetTests>
+                             <mutators>
+                                 <mutator>DEFAULTS</mutator>
+diff --git a/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceAliasTest.java b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceAliasTest.java
+new file mode 100644
+index 0000000..1240c19
+--- /dev/null
++++ b/services/src/test/java/org/keycloak/organization/admin/resource/OrganizationsResourceAliasTest.java
+@@ -0,0 +1,36 @@
++package org.keycloak.organization.admin.resource;
++
++import jakarta.ws.rs.BadRequestException;
++
++import org.keycloak.representations.idm.OrganizationRepresentation;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++
++/**
++ * KC-10 · Caso propio de 26.8.4: en esa versión {@link OrganizationsResource#create} valida el alias antes de llamar al
++ * proveedor. En el commit de las entregas lo valida el proveedor, así que allí este caso no aplica.
++ */
++class OrganizationsResourceAliasTest extends OrganizationResourceTestSupport {
++
++    @Test
++    @DisplayName("EX-5.7 create con un alias que tiene un carácter reservado ('*'): 400, no se crea nada y no hay evento")
++    void createWithReservedAlias() {
++        OrganizationRepresentation rep = new OrganizationRepresentation();
++        rep.setName("Acme");
++        rep.setAlias("*");
++
++        BadRequestException ex = assertThrows(BadRequestException.class,
++                () -> new OrganizationsResource(session, auth, adminEvent).create(rep));
++
++        assertEquals(400, ex.getResponse().getStatus(), "status HTTP");
++        verify(provider, never()).create(any(), any());
++        assertNoAdminEvent();
++    }
++}

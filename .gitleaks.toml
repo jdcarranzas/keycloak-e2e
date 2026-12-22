@@ -6,3 +6,9 @@ description = "Image tag of this repo: the full SHA of a public commit, not a ke
 targetRules = ["generic-api-key"]
 regexTarget = "match"
 regexes = ['''^keycloak-e2e:[0-9a-f]{40}["`]?$''']
+
+[[allowlists]]
+description = "versions.env KEYCLOAK_COMMIT: the public Keycloak commit of tag 26.8.4 (KC-10), not a key. This exact value only"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''^KEYCLOAK_COMMIT=25276dfef2cd63ca74882346ba44a4d90cf31488\s*$''']

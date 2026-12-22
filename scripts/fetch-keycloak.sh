@@ -26,6 +26,18 @@ for p in "$@"; do
 done
 want="$commit full=$full ${paths[*]}"
 
+# keycloak-tests.patch was made on the commit of the deliveries. On any other one (KC-10):
+# - its changes to pnpm-lock.yaml and package.json, which only add UI coverage, do not apply and are left out;
+# - the tests written for that release come in their own patch.
+exclude=()
+extra="$root/verification/component/patches/keycloak-26.8.4-tests.patch"
+if grep -q "^KEYCLOAK_COMMIT=$commit" "$root/versions.env"; then
+  exclude=(--exclude=js/pnpm-lock.yaml --exclude=js/apps/admin-ui/package.json)
+  want="$want $(git hash-object "$extra")"
+else
+  extra=""
+fi
+
 if [[ -f "$dest/.git/fetched" && "$(cat "$dest/.git/fetched")" == "$want" ]]; then
   echo "$dest"
   exit 0
@@ -43,7 +55,8 @@ if [[ "$full" == false ]]; then
 fi
 g fetch -q --depth 1 --filter=blob:none origin "$commit"
 g checkout -q FETCH_HEAD
-g apply --whitespace=nowarn "$patch"
+g apply --whitespace=nowarn "${exclude[@]}" "$patch"
+[[ -z "$extra" ]] || g apply --whitespace=nowarn "$extra"
 g add -A
 g -c user.name=fetch-keycloak -c user.email=fetch-keycloak@localhost commit -q -m "keycloak-tests.patch"
 echo "$want" > "$dest/.git/fetched"

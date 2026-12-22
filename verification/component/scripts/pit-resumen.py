@@ -30,7 +30,8 @@ for m in ET.parse(sys.argv[1]).getroot().iter("mutation"):
             status=m.get("status"),
             mutator=m.findtext("mutator").rsplit(".", 1)[-1],
             desc=m.findtext("description"),
-            killer=(m.findtext("killingTest") or ""),
+            # With fullMutationMatrix (KC-10) PIT lists every test that kills the mutant, separated by "|".
+            killers=[k for k in (m.findtext("killingTests") or m.findtext("killingTest") or "").split("|") if k],
             inside=inside,
         )
     )
@@ -55,6 +56,11 @@ for cls in ALCANCE:
 ins = [r for r in rows if r["inside"]]
 k, n = score(ins)
 print(f"\nTOTAL dentro del alcance: {k}/{n} = {100 * k / n:.1f}%   ·   TOTAL general: {score(rows)[0]}/{len(rows)}")
+# Tests written for 26.8.4 (KC-10): the same figure without them, comparable with the delivery.
+NUEVOS = "OrganizationsResourceAliasTest"
+if any(NUEVOS in k for r in rows for k in r["killers"]):
+    solo = [r for r in ins if r["killers"] and all(NUEVOS in k for k in r["killers"])]
+    print(f"Con los tests originales, sin {NUEVOS}: {k - len(solo)}/{n} = {100 * (k - len(solo)) / n:.1f}%")
 print("\n## Mutantes NO muertos dentro del alcance")
 for r in sorted(ins, key=lambda r: (r["cls"], r["line"])):
     if r["status"] not in ("KILLED", "TIMED_OUT", "MEMORY_ERROR"):
