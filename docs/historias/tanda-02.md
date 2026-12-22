@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 fusionada, con una casilla abierta. Decisiones R1–R7 abajo.
+**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 fusionada, con una casilla abierta. Decisiones R1–R8 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -50,6 +50,8 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
   10 gates no cambian. Sin runners propios.
 - **R7 · Fallo nuevo.** Si un caso que pasaba falla, no se marca como esperado ni se cambia la aserción para ponerlo en verde: se
   diagnostica y se reporta. Solo Juan acepta un fallo esperado nuevo.
+- **R8 · Medición de KC-12 (registrada antes de medir).** Escenarios, entorno, umbrales, hipótesis y reglas, en
+  [R8](#r8--medición-de-los-escenarios-de-calidad), abajo. No cambian después de ver resultados.
 
 ---
 
@@ -159,6 +161,71 @@ del curso.
 - [ ] QS-3 contra la configuración por defecto y contra la táctica de bloqueo.
 - [ ] QS-4 usa `deploy.ps1` en vez del script de D4; umbral 0 logins fallidos en cada repetición.
 - [ ] Ninguna medición corre en paralelo con otra ni en runners de GitHub.
+
+### R8 · Medición de los escenarios de calidad
+
+Registrada el 2026-12-22, **antes** de la primera corrida. Los umbrales son los de la entrega 4; cambia el entorno. Las cifras
+comparan configuraciones en esta máquina (32 CPU, 43,6 GiB para Docker, Windows 11): no prometen capacidad.
+
+**Entornos.** La imagen es la que nombra `prod.tfvars` (R1), y cada corrida guarda su digest.
+- **Compose:** el de D4, como `keycloak-verify-d4`: una instancia de 2 vCPU y 2 GB, PostgreSQL con 2 vCPU. Solo cambia la imagen.
+- **`platform/`:** Terraform, como `keycloak-verify-prod-*`: dos réplicas de 2 vCPU y 2 GB, PostgreSQL con 1 vCPU y HAProxy con
+  0,5 vCPU, 32 conexiones por réplica, cola de 5 s y chequeo a `/health/live`. De compose a `platform/` todo esto cambia a la vez: ese
+  paso mide la topología en bloque, no cada causa.
+
+#### Escenarios de ejecución
+
+| Elemento | QS-1 · Performance | QS-2 · Escalabilidad | QS-3 · Seguridad |
+|---|---|---|---|
+| **Fuente** | 20 miembros de organizaciones, concurrentes | 200 miembros concurrentes. **QS-2b:** 400 | Un atacante externo, sin autenticar, que conoce un usuario válido |
+| **Estímulo** | 20 % login, 60 % renovación de *token*, 20 % `userinfo`; 1 s de pausa; 60 s | La misma mezcla, en un pico de 60 s | 100 intentos de login sobre una cuenta, uno cada 1,5 s; la contraseña correcta es la 50 |
+| **Artefacto** | El sistema desplegado, por su balanceador (endpoints OIDC del realm `team-f`) | Igual que QS-1 | El endpoint de *token* del realm `team-f`, por el balanceador |
+| **Entorno** | Compose y luego `platform/`; 1.000 usuarios y 100 organizaciones, datos nuevos y 30 s de calentamiento no medido | Igual que QS-1, en operación pico | Solo `platform/`; datos nuevos y contador de fallos en cero. Dos configuraciones: por defecto y con bloqueo temporal |
+| **Respuesta** | Cada miembro recibe su respuesta correcta | Las peticiones del pico se procesan sin degradar el servicio | El sistema detecta la serie de fallos y deja de aceptar intentos, incluso con la contraseña correcta |
+| **Medida de la respuesta** | **p95 < 250 ms** y **errores de servidor < 0,1 %**, mediana de 3 repeticiones. Fuente: SLO de ejemplo de Keycloak. [Suposición]: 60 s medidos en el cliente | Los mismos umbrales, fuente y suposición | **0 logins exitosos** del atacante en cada una de 3 repeticiones. Fuente: [Suposición] del equipo |
+
+#### Escenarios de diseño
+
+| Elemento | QS-4 · Deployabilidad | QS-5 · Integrabilidad | QS-6 · Modificabilidad |
+|---|---|---|---|
+| **Fuente** | Un operador | El equipo de una aplicación nueva | Un desarrollador que conoce el módulo Organizations |
+| **Estímulo** | Desplegar un cambio que exige reiniciar Keycloak: `keycloak_log_level` de INFO a WARN. Las métricas de D4 ya vienen activas en la imagen | Integrar por OIDC `portal-b2b` (vía de la guía) y `facturacion` (*mapper* propio), con el contrato de D4 | Rechazar nombres de más de 255 caracteres (ensayo 1). **QS-6b:** agregar el campo `contactEmail`. Táctica: el dato como atributo |
+| **Artefacto** | El despliegue: `platform/deploy/deploy.ps1` | Clientes, *scopes* y *mappers* del realm | El código de Keycloak 26.8.4 y sus pruebas |
+| **Entorno** | Solo `platform/`, desplegado antes con el mismo `deploy.ps1`, Terraform y estado; un cliente inicia sesión cada 500 ms desde 10 s antes | Compose y luego `platform/`, recién desplegados, con `sq-login` ya integrado | Compose. No depende de la topología |
+| **Respuesta** | El cambio queda activo en las dos réplicas y el servicio sigue respondiendo | La aplicación recibe sus datos y los clientes existentes siguen igual | Crear y editar con 256 dan 400 con mensaje; con 255 se aceptan |
+| **Medida de la respuesta** | **0 logins fallidos** en cada una de 3 repeticiones, **1 comando** y **≤ 5 min**. Fuente del 0: guía de Keycloak; el resto, [Suposición] | **3 de 3 datos**, **0 archivos** modificados, **0 reinicios**, **≤ 3 objetos** y **0 cambios** en el *token* de `sq-login`. Fuente: [Suposición] | **≤ 2 archivos de producción en 1 módulo**, **0 pruebas existentes modificadas** y **4 de 4 casos**. Fuente: [Suposición] |
+
+#### Hipótesis
+
+- **QS-1 y QS-2:** PASS en compose y en `platform/`.
+- **QS-2b:** FAIL por p95 en los dos. En `platform/`, sin 503: con 64 conexiones activas y ~350 peticiones/s, la cola estimada es de
+  ~1 s, menos que los 5 s. HAProxy de D4 no tiene ese límite.
+- **600 usuarios** (informativas, una corrida por entorno, sin veredicto): en compose se repite D4-H1, con el balanceador sacando a la
+  única instancia y contestando 503. En `platform/`, p95 alto pero sin sacar réplicas: el chequeo usa otro puerto y tolera 3 fallos de 3 s.
+- **QS-3:** por defecto, FAIL con un login en el intento 50; con bloqueo, PASS.
+- **QS-4:** FAIL en al menos una repetición, con **causa abierta**. Candidatas: KC9-H1; HAProxy revisa `/health/live` y no
+  `/health/ready`; falta `init-state down` al volver de MAINT; conexiones cortadas al apagar la réplica.
+- **QS-5:** guía FAIL (cambia el *token* de `sq-login`); *mapper* propio PASS.
+- **QS-6:** ensayo 1 PASS, QS-6b FAIL por archivos y módulos, atributo PASS. D4-H4 se repite.
+
+#### Reglas
+
+- Una medición a la vez y nunca en GitHub. Orden: compose (QS-1, QS-2, QS-2b, 600, QS-5, QS-6) y luego `platform/` (QS-1, QS-2, QS-2b,
+  600, QS-3, QS-4, QS-5).
+- Antes de cada bloque se guardan la carga y los contenedores activos. No se mide si, en promedio de 30 s, un contenedor ajeno pasa de
+  1 CPU, todos pasan de 2 CPU o la máquina pasa de 25 %.
+- **QS-3 en compose** solo se mide si el resultado en `platform/` no es el de la hipótesis. Si no se mide, la tabla dice "no medido".
+- **QS-4 en compose** (dos réplicas con el script de D4 y el mismo cambio) solo se mide si falla en `platform/`, para separar la versión
+  de la topología.
+- **QS-4, control del plan:** antes del cambio, el plan solo puede reemplazar las dos réplicas de `keycloak-verify-prod`. Si toca la base,
+  un volumen, una red o el balanceador, no se aplica.
+- **QS-4, efecto y causa:** WARN se comprueba por su efecto (ningún registro INFO en la réplica nueva). Cada login fallido se atribuye con
+  los registros con hora de HAProxy, de las réplicas y de `deploy.ps1`. Si no alcanzan, la causa es "no determinada".
+- **QS-6b está adaptado.** El parche de D4 no aplica a 26.8.4: su archivo de cambios de esquema (`27.0.0`) no existe y cambió una línea
+  vecina en `ModelToRepresentation`. El mismo `changeSet` pasa a `jpa-changelog-26.8.0.xml`; son las mismas líneas agregadas. **D4-H4**
+  se prueba con esa imagen y sigue siendo de una compilación propia, no un defecto entre versiones publicadas.
+- Sistema que no se despliega, datos que no son los esperados o respuestas incorrectas: INCONCLUSO, y se detiene. Un FAIL se reporta y
+  no se corrige aquí.
 
 **Depende de:** KC-11.
 
