@@ -32,6 +32,7 @@ Este nivel tampoco prueba la imagen publicada: prueba el código fuente del mism
 
 ## Alternativas
 
-- **Árbol completo con `-am`:** comprueba también los otros módulos, a cambio de unos 7 min más por corrida sin caché aquí, y más en
-  los runners de GitHub, que tienen menos CPU. No agrega casos: las pruebas solo ejercitan clases de `services`.
+- **Árbol completo con `-am`:** comprueba también los otros módulos. En la entrega, compilarlo tomó 12 min 42 s; compilar solo
+  `services` y probar tomó 5 min 1 s la primera vez en la misma máquina. No agrega casos: las pruebas solo ejercitan clases de
+  `services`. No se midió en GitHub.
 - **Quedarse en `d22c7c58`:** no hizo falta; los 114 casos de la entrega pasan en 26.8.4 sin cambios.

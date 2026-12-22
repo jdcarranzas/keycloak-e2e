@@ -82,7 +82,7 @@ y Juan los aceptó como fallos esperados (`D3-V1`).
 **Criterios de aceptación**
 - [x] `just verify-integration` corre S1 a S4, el lado proveedor de S2 y los flujos con Testcontainers y la imagen publicada (R1).
       El lado consumidor de S2 ya corre en `just test` (KC-06).
-- [ ] El *smoke* de PR (`verify.yml`, R6) usa un subconjunto fijo con tiempo máximo acordado al medirlo; la suite completa es programada
+- [x] El *smoke* de PR (`verify.yml`, R6) usa un subconjunto fijo con tiempo máximo acordado al medirlo; la suite completa es programada
       o manual. Un defecto inyectado (p. ej. `E1.2`) hace fallar el *smoke*.
 - [x] Los 12 FAIL conocidos quedan como fallos esperados estrictos de su suite (R5); `Req00KeycloakImageTest` se adapta a la imagen
       publicada o se retira con su motivo.
@@ -92,7 +92,11 @@ y Juan los aceptó como fallos esperados (`D3-V1`).
 
 **Cierre (2026-12-22):** PR #10. Tabla en `verification/integration/evidence/KC-09-imagen-publicada.md`. A los 11 FAIL conocidos que siguen
 (el 12.º, C-T, corre en `just test`) se suma A1, diferencia de versión aceptada por Juan (`D2-V1`). *Smoke*: 8 minutos como máximo.
-La casilla abierta espera la primera corrida completa de `verify.yml` en `main`.
+La primera corrida completa de `verify.yml` en `main` ([51137054420](https://github.com/jdcarranzas/keycloak-e2e/actions/runs/51137054420))
+falló por el entorno, no por Keycloak: sistema pedía el token antes de que Keycloak terminara de arrancar, e integración no resolvía
+`host.docker.internal` en Linux. Corregido en el PR #11, sin tocar ninguna aserción; la siguiente pasa completa
+([51143177587](https://github.com/jdcarranzas/keycloak-e2e/actions/runs/51143177587): sistema 54 PASS y 3 FAIL esperados, 172 s;
+integración 42 PASS y 12 FAIL esperados, 642 s).
 
 **Depende de:** KC-08.
 
