@@ -72,9 +72,13 @@ test: tools
     {{env}}; {{tool}} -w platform/terraform/policy "$CONFTEST_IMAGE" verify --policy . --output junit > reports/junit-conftest.xml
     {{env}}; {{tool}} -w platform/observability/prometheus --entrypoint promtool "$PROMETHEUS_IMAGE" test rules --junit=/repo/reports/junit-promtool.xml tests/slo-alertas.test.yml
     {{tool}} {{py}} python platform/tests/alert_coverage.py platform/observability/prometheus/rules/slo-alertas.yml platform/observability/prometheus/tests/slo-alertas.test.yml reports/junit-alerts.xml
-    bash scripts/contract-consumer.sh || true   # its known FAIL (H-8) is judged by junit.py below; a crash leaves no report
-    {{tool}} {{py}} python scripts/junit.py reports/junit.xml reports/junit-conftest.xml reports/junit-promtool.xml reports/junit-alerts.xml reports/junit-contract.xml
+    bash scripts/contract-consumer.sh || true   # its known FAIL (D2-H8) is judged by junit.py below; a crash leaves no report
+    {{tool}} {{py}} python scripts/junit.py --suite contract reports/junit.xml reports/junit-conftest.xml reports/junit-promtool.xml reports/junit-alerts.xml reports/junit-contract.xml
 
 # 6. Regression: terraform plan dev/prod against OPA, observability configs, negative checks; writes metrics.extra.json.
 regression: tools
     bash platform/tests/regression.sh
+
+# System suite (KC-08) on a throwaway deployment of the published image; not part of `check`. `just verify-system compose`: D3's own compose.
+verify-system *args:
+    bash verification/system/scripts/verify-system.sh {{args}}

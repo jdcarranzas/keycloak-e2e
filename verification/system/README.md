@@ -9,6 +9,12 @@ docker compose up -d --wait      # Keycloak (localhost:18080, admin/admin) + Pos
 Puertos configurables con `KC_PORT` y `MAILPIT_PORT`. Si la imagen `team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58` no existe, construirla con los scripts de REQ-00 de `../delivery2`.
 
 ## Correr las pruebas
+Contra la imagen publicada (KC-08), desde la raíz del repo: `just verify-system` despliega `platform/` como `keycloak-verify`,
+corre los 57 casos y lo destruye; `just verify-system plan` solo muestra el plan de Terraform y `just verify-system compose` usa
+el compose de esta carpeta. La imagen es la de `prod.tfvars`, o la de `KC_IMAGE`.
+
+Contra la imagen histórica de la entrega:
+
 ```bash
 bash scripts/run-system-tests.sh                   # suite completa → results/<fecha>/
 bash scripts/run-system-tests.sh --label x -k ui   # con etiqueta y filtro de pytest

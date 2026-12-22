@@ -43,6 +43,9 @@ __pycache__/
 node_modules/
 .pytest_cache/
 
+# Throwaway Terraform state of `just verify-system` (KC-08)
+/.verify/
+
 # Suite outputs (runs are not versioned, see docs/PROCEDENCIA.md)
 verification/*/results/
 verification/**/target/

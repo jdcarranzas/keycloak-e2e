@@ -59,14 +59,17 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
 un montaje parecido.
 
 **Criterios de aceptación**
-- [ ] `just verify-system` corre los 57 casos de D3 contra `platform/` (dos réplicas y HAProxy), con URL y credenciales por variable.
-- [ ] Despliega y destruye `keycloak-verify` (R2), falle o no; al final no queda nada suyo y lo demás sigue igual (lista de
+- [x] `just verify-system` corre los 57 casos de D3 contra `platform/` (dos réplicas y HAProxy), con URL y credenciales por variable.
+- [x] Despliega y destruye `keycloak-verify` (R2), falle o no; al final no queda nada suyo y lo demás sigue igual (lista de
       contenedores antes y después).
-- [ ] El realm de prueba y Mailpit se agregan solo para verificar (R3); el despliegue `prod` no los trae.
-- [ ] T24 queda como fallo esperado estricto de esta suite (R5), si sigue fallando en 26.8.4.
-- [ ] Tabla caso por caso: `d22c7c58`, imagen actual en el compose de D3, e imagen actual en `platform/` (R4). Todo cambio de veredicto
+- [x] El realm de prueba y Mailpit se agregan solo para verificar (R3); el despliegue `prod` no los trae.
+- [x] T24 queda como fallo esperado estricto de esta suite (R5), si sigue fallando en 26.8.4.
+- [x] Tabla caso por caso: `d22c7c58`, imagen actual en el compose de D3, e imagen actual en `platform/` (R4). Todo cambio de veredicto
       tiene causa: versión, topología o prueba.
-- [ ] Las pruebas esperan con condición, no con pausas; tres corridas seguidas dan el mismo resultado.
+- [x] Las pruebas esperan con condición, no con pausas; tres corridas seguidas dan el mismo resultado.
+
+**Cierre (2026-12-22):** PR #9. Tabla en `verification/system/evidence/KC-08-imagen-publicada.md`. T10 y T11 cambian por la versión
+y Juan los aceptó como fallos esperados (`D3-V1`).
 
 **Depende de:** KC-07.
 
