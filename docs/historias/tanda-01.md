@@ -1,6 +1,7 @@
 # Tanda 01 · Un repo, una versión y un CI
 
-**Estado:** KC-01 a KC-06 hechas (PRs #1 a #6, 2026-12-22). KC-07 espera CS-09 (`infra.yml` en `ci-standard` v1.2.0).
+**Estado:** KC-01 a KC-06 hechas (2026-12-22). Sus PRs #1 a #7 están en el repo archivado `keycloak-e2e-archivo` (privado): el
+historial se reescribió por D5 (ver `docs/PROCEDENCIA.md`) y este repo nació de nuevo con el historial limpio. KC-07 espera CS-09 (`infra.yml` en `ci-standard` v1.2.0).
 Las decisiones D1–D6 están cerradas, abajo.
 
 **Objetivo de la tanda:** al cerrarla, existe un repo `keycloak-e2e` con la plataforma y la verificación importadas, sin el código
@@ -89,6 +90,11 @@ Orden obligatorio: KC-01 → KC-02 → KC-03 → KC-04 → KC-05 → KC-06 → K
 
 **Cierre:** PR #3. CVE-2026-114406 renovada con evidencia, revisión 2027-01-21.
 
+**Corrección (2026-12-22):** la casilla de cero nombres se marcó mal. La lista se armó con los nombres de los documentos y no
+incluyó los autores y correos del `git log` de los orígenes ni los dueños de URLs de GitHub: una cuenta de un tercero quedó en 81
+lugares de 7 archivos y en el historial. Se rehízo la lista con esas fuentes, se reescribió el historial con `git filter-repo`
+(enlaces → ruta de la corrida en texto plano) y el repo se recreó; el anterior se archivó. Verificado en un clon nuevo: 0.
+
 ---
 
 ## KC-04 · Una sola fuente de versiones
@@ -125,7 +131,7 @@ imágenes de la plataforma quedan solo con tag para no reemplazar contenedores d
 
 **Depende de:** KC-04.
 
-**Cierre:** PR #5 (merge commit, para conservar el commit mecánico `e05b64b`). `component/tests/java` no se formatea: es copia
+**Cierre:** PR #5 (merge commit, para conservar el commit mecánico `8f860e6`). `component/tests/java` no se formatea: es copia
 idéntica de lo que aplica el parche.
 
 ---
