@@ -31,6 +31,22 @@ def _testid(value):
     return By.CSS_SELECTOR, f"[data-testid='{value}']"
 
 
+def _gone(element):
+    """staleness_of que también reconoce el error con que Chrome avisa, a mitad de una navegación, que el nodo ya
+    no está en el documento (WebDriverException genérica, no StaleElementReferenceException; se vio en U4, KC-08)."""
+    stale = EC.staleness_of(element)
+
+    def condition(driver):
+        try:
+            return stale(driver)
+        except WebDriverException as error:
+            if "does not belong to the document" in str(error):
+                return True
+            raise
+
+    return condition
+
+
 class _Page:
     def __init__(self, driver, base_url):
         self.driver, self.url = driver, base_url
@@ -256,7 +272,7 @@ class RealmLogin(_Page):
     def _submit(self):
         button = self._visible((By.ID, "kc-login"))
         button.click()
-        self._settle(EC.staleness_of(button))  # el sistema respondió: la página cambió
+        self._settle(_gone(button))  # el sistema respondió: la página cambió
         self._settle(
             lambda d: self._in_account_console() or d.find_elements(By.ID, "kc-login") or d.find_elements(*self.ERROR)
         )
@@ -308,7 +324,7 @@ class InvitationLink(_Page):
         self._type((By.ID, "lastName"), last_name)
         form = self.driver.find_element(By.ID, "kc-register-form")
         self._click((By.CSS_SELECTOR, "#kc-register-form [type=submit]"))
-        self._settle(EC.staleness_of(form))  # el sistema respondió: la página se reemplazó
+        self._settle(_gone(form))  # el sistema respondió: la página se reemplazó
 
     def register(self, username, password, first_name="Invitada", last_name="Prueba"):
         self.submit_registration(username, password, first_name, last_name)
