@@ -46,3 +46,7 @@ node_modules/
 # Suite outputs (runs are not versioned, see docs/PROCEDENCIA.md)
 verification/*/results/
 verification/**/target/
+
+# just test / just regression outputs (KC-06)
+reports/
+metrics.extra.json

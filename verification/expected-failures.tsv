@@ -1,0 +1,3 @@
+# Known FAILs kept as strict expected failures (docs/DEFECTOS.md). One per line: defect id <TAB> start of the JUnit testcase name.
+# A listed case that passes, or is missing from the report, makes `just test` fail: the defect is reviewed, not hidden.
+H-8	S2 consumidor: keycloak-admin-client contra el contrato organizations-api.json > C-T tiempo:

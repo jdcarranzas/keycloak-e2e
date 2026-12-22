@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs one pinned tool container with the repository mounted at /repo (KC-05). Works from Git Bash on Windows and on Linux.
 # Usage: scripts/tool.sh [-w DIR] [-v VOLUME:PATH] IMAGE [ARGS...]
-#   -w DIR          working directory, relative to the repository root
+#   -w DIR          working directory, relative to the repository root (or absolute inside the container)
+#   -m HOST:PATH    extra bind mount; HOST relative to the repository root or absolute
 #   -v VOLUME:PATH  extra named volume (e.g. the Maven cache)
 #   -r              keep the image's user (for steps that write only inside the container and its volumes)
 set -euo pipefail
@@ -19,7 +20,11 @@ fi
 workdir=/repo
 while [ $# -gt 0 ]; do
   case "$1" in
-    -w) workdir=/repo/$2; shift 2 ;;
+    -w) case "$2" in /*) workdir=$2 ;; *) workdir=/repo/$2 ;; esac; shift 2 ;;
+    -m) src=${2%:/*} dst=/${2##*:/}
+        case "$src" in /* | [A-Za-z]:*) ;; *) src=$root/$src ;; esac
+        command -v cygpath >/dev/null 2>&1 && src=$(cygpath -m "$src")
+        opts+=(-v "$src:$dst"); shift 2 ;;
     -v) opts+=(-v "$2"); shift 2 ;;
     *) break ;;
   esac

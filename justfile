@@ -19,8 +19,8 @@ java_files := "git ls-files 'verification/integration/it/*.java'"
 default:
     @just --list
 
-# Stages 1-5, the same as CI (stage 6, regression, arrives with KC-06).
-check: hygiene format lint types test
+# Stages 1-6, the same as CI.
+check: hygiene format lint types test regression
 
 # Build the tool images (cached after the first time).
 tools:
@@ -39,14 +39,14 @@ format: tools
     {{env}}; {{tool}} -w platform/terraform --entrypoint terraform "$TERRAFORM_IMAGE" fmt -check -recursive -diff
     {{tool}} {{py}} ruff format --check --diff --no-cache .
     {{tool}} {{node}} prettier --check '**/*.{js,mjs,cjs,ts}'
-    {{tool}} {{java}} java -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --dry-run --set-exit-if-changed $({{java_files}})
+    {{tool}} --entrypoint java {{java}} -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --dry-run --set-exit-if-changed $({{java_files}})
 
 # Apply every formatter.
 fmt: tools
     {{env}}; {{tool}} -w platform/terraform --entrypoint terraform "$TERRAFORM_IMAGE" fmt -recursive
     {{tool}} {{py}} ruff format --no-cache .
     {{tool}} {{node}} prettier --write --log-level warn '**/*.{js,mjs,cjs,ts}'
-    {{tool}} {{java}} java -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --replace $({{java_files}})
+    {{tool}} --entrypoint java {{java}} -jar /opt/google-java-format.jar --aosp --skip-reflowing-long-strings --replace $({{java_files}})
 
 # 3. Linters, plus the repository's own checks (paths of the old layout, versions written by hand).
 lint: tools
@@ -66,7 +66,15 @@ types: tools
     {{tool}} -r -v keycloak-e2e-m2:/m2 {{java}} sh -c 'cp -r verification/integration/it /tmp/it && cd /tmp/it && mvn -B -q -Dmaven.repo.local=/m2 test-compile'
     {{tool}} {{py}} pyright
 
-# 5. Tests: OPA policies and alert rules.
-test:
-    {{env}}; {{tool}} -w platform/terraform/policy "$CONFTEST_IMAGE" verify --policy .
-    {{env}}; {{tool}} -w platform/observability/prometheus --entrypoint promtool "$PROMETHEUS_IMAGE" test rules tests/slo-alertas.test.yml
+# 5. Tests: OPA policy units, alert rule units (every alert fires in some case), D2 consumer contract. One JUnit in reports/.
+test: tools
+    mkdir -p reports && rm -f reports/junit*.xml
+    {{env}}; {{tool}} -w platform/terraform/policy "$CONFTEST_IMAGE" verify --policy . --output junit > reports/junit-conftest.xml
+    {{env}}; {{tool}} -w platform/observability/prometheus --entrypoint promtool "$PROMETHEUS_IMAGE" test rules --junit=/repo/reports/junit-promtool.xml tests/slo-alertas.test.yml
+    {{tool}} {{py}} python platform/tests/alert_coverage.py platform/observability/prometheus/rules/slo-alertas.yml platform/observability/prometheus/tests/slo-alertas.test.yml reports/junit-alerts.xml
+    bash scripts/contract-consumer.sh || true   # its known FAIL (H-8) is judged by junit.py below; a crash leaves no report
+    {{tool}} {{py}} python scripts/junit.py reports/junit.xml reports/junit-conftest.xml reports/junit-promtool.xml reports/junit-alerts.xml reports/junit-contract.xml
+
+# 6. Regression: terraform plan dev/prod against OPA, observability configs, negative checks; writes metrics.extra.json.
+regression: tools
+    bash platform/tests/regression.sh

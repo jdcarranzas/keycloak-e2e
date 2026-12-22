@@ -246,3 +246,103 @@ tests:
                 Revisar saturación de las réplicas (RB-02) y el estado de HAProxy en /stats.
               runbook_url: >-
                 https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-02-latencia.md
+
+  # ---------------------------------------------------------------------------
+  # Escenario 6 (KC-06): degradación lenta y sostenida de disponibilidad.
+  # Desde el inicio el 2 % de las peticiones termina en 5xx. Supera 3x (1.5 %) en
+  # 1 día y en 2 h, pero no llega a 14.4x (7.2 %) ni a 6x (3 %): alerta lenta, no
+  # la rápida. Con 2 % en la ventana de 30 días el presupuesto (0.5 %) se agota.
+  # ---------------------------------------------------------------------------
+  - interval: 1m
+    input_series:
+      - series: >-
+          http_server_requests_seconds_count{job="keycloak", method="POST", outcome="SUCCESS",
+          status="200", uri="/realms/{realm}/protocol/{protocol}/token"}
+        values: "0+588x180"
+      - series: >-
+          http_server_requests_seconds_bucket{job="keycloak", method="POST", outcome="SUCCESS",
+          status="200", uri="/realms/{realm}/protocol/{protocol}/token", le="0.25"}
+        values: "0+588x180"
+      - series: >-
+          http_server_requests_seconds_count{job="keycloak", method="POST", outcome="SERVER_ERROR",
+          status="500", uri="/realms/{realm}/protocol/{protocol}/token"}
+        values: "0+12x180"
+      - series: >-
+          http_server_requests_seconds_bucket{job="keycloak", method="POST", outcome="SERVER_ERROR",
+          status="500", uri="/realms/{realm}/protocol/{protocol}/token", le="0.25"}
+        values: "0+12x180"
+
+    promql_expr_test:
+      - expr: keycloak:sli_disponibilidad:error_ratio_rate1d
+        eval_time: 150m
+        exp_samples:
+          - labels: "keycloak:sli_disponibilidad:error_ratio_rate1d"
+            value: 0.02
+
+    alert_rule_test:
+      # 10 minutos de degradación: todavía no se cumple el "for: 15m".
+      - eval_time: 10m
+        alertname: KeycloakDisponibilidadBurnRateLento
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: KeycloakDisponibilidadBurnRateAlto
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: KeycloakDisponibilidadBurnRateLento
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: disponibilidad
+            exp_annotations:
+              summary: "Degradación sostenida del SLO de disponibilidad de Keycloak"
+              description: >-
+                La tasa de errores 5xx consume el presupuesto más rápido de lo sostenible
+                (3x en 1 día o 1x en 3 días). Crear ticket y revisar en horario laboral.
+              runbook_url: >-
+                https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-01-errores-5xx.md
+      - eval_time: 150m
+        alertname: KeycloakPresupuestoErrorAgotado
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Presupuesto de error agotado: aplicar congelamiento de cambios"
+              description: >-
+                El presupuesto de error de 30 días se agotó. Según la Error Budget Policy solo se
+                despliegan correcciones de confiabilidad o seguridad hasta recuperar saldo.
+
+  # ---------------------------------------------------------------------------
+  # Escenario 7 (KC-06): degradación lenta y sostenida de latencia, sin errores.
+  # Desde el inicio el 20 % de las peticiones tarda más de 250 ms. Supera 3x (15 %)
+  # en 1 día y en 2 h, pero no 14.4x (72 %) ni 6x (30 %): alerta lenta, no la rápida.
+  # ---------------------------------------------------------------------------
+  - interval: 1m
+    input_series:
+      - series: >-
+          http_server_requests_seconds_count{job="keycloak", method="POST", outcome="SUCCESS",
+          status="200", uri="/realms/{realm}/protocol/{protocol}/token"}
+        values: "0+600x180"
+      - series: >-
+          http_server_requests_seconds_bucket{job="keycloak", method="POST", outcome="SUCCESS",
+          status="200", uri="/realms/{realm}/protocol/{protocol}/token", le="0.25"}
+        values: "0+480x180"
+
+    alert_rule_test:
+      - eval_time: 150m
+        alertname: KeycloakLatenciaBurnRateAlto
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: KeycloakDisponibilidadBurnRateLento
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: KeycloakLatenciaBurnRateLento
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              slo: latencia
+            exp_annotations:
+              summary: "Degradación sostenida del SLO de latencia de Keycloak"
+              description: >-
+                Más del 15 % (1 día) o del 5 % (3 días) de las peticiones superan 250 ms.
+              runbook_url: >-
+                https://github.com/jdcarranzas/devops-grupo-3/blob/main/observability/runbooks/RB-02-latencia.md
