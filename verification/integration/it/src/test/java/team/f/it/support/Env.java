@@ -134,7 +134,8 @@ public final class Env implements AutoCloseable {
         return new GenericContainer<>(DockerImageName.parse(KeycloakImage.ensureBuilt()))
                 .withNetwork(net)
                 .withNetworkAliases(alias)
-                // Docker Desktop resuelve este nombre en todo contenedor; Linux no, y Keycloak exige
+                // Docker Desktop resuelve este nombre en todo contenedor; Linux no, y Keycloak
+                // exige
                 // HTTPS a las URL del IdP cuyo host no resuelve a una dirección privada.
                 .withExtraHost("host.docker.internal", "host-gateway")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", ADMIN)
