@@ -36,9 +36,10 @@ def main(suite_name: str, out: str, inputs: list[str]) -> int:
         for suite in leaf_suites(ET.parse(name).getroot()):
             for case in suite.findall("testcase"):
                 failed = case.find("failure") is not None or case.find("error") is not None
-                defect = next((d for p, d in known.items() if case.get("name", "").startswith(p)), None)
-                if defect:
-                    seen.add(defect)
+                prefix = next((p for p in known if case.get("name", "").startswith(p)), None)
+                if prefix:
+                    defect = known[prefix]
+                    seen.add(prefix)
                     if failed:
                         for child in case.findall("failure") + case.findall("error"):
                             case.remove(child)
@@ -52,7 +53,7 @@ def main(suite_name: str, out: str, inputs: list[str]) -> int:
             suite.set("failures", str(sum(c.find("failure") is not None for c in cases)))
             suite.set("skipped", str(sum(c.find("skipped") is not None for c in cases)))
             merged.append(suite)
-    errors += [f"{d}: expected failure not found in the reports" for d in set(known.values()) - seen]
+    errors += [f"{d}: expected failure not found in the reports: {p}" for p, d in known.items() if p not in seen]
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(merged).write(out, encoding="utf-8", xml_declaration=True)
     total = sum(int(s.get("tests", 0)) for s in merged)
