@@ -21,7 +21,7 @@ quedan de solo lectura, fuera del control de versiones de este repo.
 | `terraform/`, `observability/` | sin cambios dentro de `platform/` |
 | `scripts/*.ps1`, `docs/DESPLIEGUE.md`, `docs/OPERACION.md` | `deploy/` |
 | `gameday/`, `docs/GAMEDAY.md`, `docs/PRE-MORTEM.md` | `gameday/` |
-| `.github/workflows/*.yml` | `legacy-workflows/`, inactivos hasta KC-07 (D4) |
+| `.github/workflows/*.yml` | `legacy-workflows/`, inactivos; borrados en KC-07: los reemplaza `.github/workflows/ci.yml` (`deploy.yml` no vuelve, D4) |
 | `.trivyignore`, `.yamllint.yml` | raíz del repo |
 | `.gitattributes`, `.gitignore` | fusionados en los de la raíz |
 
