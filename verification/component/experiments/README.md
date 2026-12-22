@@ -1,7 +1,7 @@
 # Experimentos de inyección de fallas (REQ-08)
 
 "Romper algo a propósito y observar", como en E1.1/E2.1/E3.1 del Laboratorio 1.
-Cada experimento cambia **una** cosa del componente (o del test, en FX-3), ejecuta el comando único de REQ-06 y comprueba que los tests esperados se ponen en rojo.
+Cada experimento cambia **una** cosa del componente (o del test, en FX-3), ejecuta el runner y comprueba que los tests esperados se ponen en rojo.
 Después **revierte** y verifica la reversión.
 
 ```bash
@@ -28,6 +28,14 @@ Contiene la definición, el diff aplicado, el resumen del runner, el veredicto (
 
 Los parches son pares `("texto original exacto", "texto nuevo")`, aplicados por `scripts/aplicar-parche.py`, que adapta a CRLF.
 No se usan diffs unificados porque la copia de Keycloak tiene CRLF (`core.autocrlf=true`) y `git apply` falla con finales mixtos.
+
+## Desde KC-10
+
+El driver usa `scripts/verify-component.sh` y las fuentes de 26.8.4. La BD de los experimentos de datos se crea y se borra aparte:
+`verify-component.sh db-up` y `db-down`. Dos experimentos ya no se pueden correr, y el driver lo dice:
+
+- **FX-9:** ejecuta el runner anterior a la entrega, que no se importó a este repo (falla desde la importación, no por KC-10).
+- **FX-13:** cambia `server-spi`, que ahora es el artefacto oficial de Maven Central ([ADR-0003](../../../docs/adr/0003-componente-artefactos-de-maven-central.md)).
 
 ## Garantías y límites
 

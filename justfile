@@ -86,3 +86,7 @@ verify-system *args:
 # Integration suites (KC-09) with Testcontainers and the published image; not part of `check`. Arguments: suites (default: all).
 verify-integration *args:
     bash verification/integration/scripts/verify-integration.sh {{args}}
+
+# Component suites (KC-10) on the sources of the deployed release: SQL, JUnit, mutation, vitest; not part of `check`. Arguments: tiers (default: all).
+verify-component *args:
+    bash verification/component/scripts/verify-component.sh {{args}}

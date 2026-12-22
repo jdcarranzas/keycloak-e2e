@@ -3,11 +3,12 @@
 # (la "quita" o le cambia el alcance), se ejecuta la suite SQL completa y se restaura.
 #   MUERTO     = la suite termina con exit != 0 y al menos un caso pasa a FAIL.
 #   SOBREVIVE  = la suite sigue en verde (la restricción no está cubierta por ningún oráculo).
-# Desde la raíz del repo (kc-db debe estar healthy):
+# Desde la raíz del repo (antes: verify-component.sh db-up):
 #   bash verification/component/scripts/mutacion-esquema.sh [aceptados] > verification/component/results/mutacion-esquema.txt 2>&1
 #   (sin argumento: mutantes que quitan/relajan restricciones; "aceptados": mutantes sobre-restrictivos, REQ-08)
 set -uo pipefail
-. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+# shellcheck disable=SC1091 # own file
+. "$(git rev-parse --show-toplevel)/verification/component/scripts/entorno.sh"   # isolated project and sources (KC-10)
 cd "$(git rev-parse --show-toplevel)/verification/component" || exit 1
 
 psqlx() { docker compose exec -T kc-db psql -X -q -v ON_ERROR_STOP=1 -U keycloak -d keycloak -c "$1" 2>&1; }

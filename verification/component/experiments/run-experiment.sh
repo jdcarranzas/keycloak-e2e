@@ -9,15 +9,20 @@
 # Cada experimento se define en verification/component/experiments/FX-n.env (variables de bash, ver README.md). El driver:
 #   1. imprime la definición (componente, cambio exacto, tests que deben fallar);
 #   2. aplica el cambio (parche de producción, SQL sobre la BD de prueba y/o parche de un test);
-#   3. ejecuta el comando único de REQ-06 (run-tests.ps1 -Tier <tier>) o, en FX-9, también el runner antiguo;
+#   3. ejecuta el runner (scripts/verify-component.sh <tier>, KC-10);
 #   4. compara los FAIL observados (results/latest/resumen.txt) con los esperados -> CONFIRMADO / NO CONFIRMADO;
 #   5. SIEMPRE revierte (trap EXIT, aunque el experimento falle o se interrumpa) y verifica la reversión:
 #      archivo de producción idéntico a HEAD, schema-check 25/25, test restaurado byte a byte.
 # Salida: verification/component/results/experiments/FX-n.txt
+#
+# Requiere las fuentes (scripts/verify-component.sh las descarga). Para el tier de datos, la BD se crea y se borra con:
+#   bash verification/component/scripts/verify-component.sh db-up    |    db-down
+# FX-9 y FX-13 no corren desde KC-10 (ver experiments/README.md).
 set -uo pipefail
-. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+# shellcheck disable=SC1091 # own file
+. "$(git rev-parse --show-toplevel)/verification/component/scripts/entorno.sh"   # isolated project and sources (KC-10)
 root=$(git rev-parse --show-toplevel)
-KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
+KC="$KEYCLOAK_SRC"  # scripts/fetch-keycloak.sh
 D1="$root/verification/component"; EXP="$D1/experiments"; OUT="$D1/results/experiments"
 mkdir -p "$OUT"
 cd "$D1" || exit 1
@@ -94,10 +99,10 @@ run_one() (
     old_logic=$(grep -c "TIER VERDICT: Logic (JUnit 5) -> PASS" "$old/salida.txt"); rm -rf "$old"
   fi
 
-  echo; echo "--- EJECUCIÓN${TIPO:+ 2}: runner nuevo · pwsh run-tests.ps1 -Tier $TIER"
+  echo; echo "--- EJECUCIÓN${TIPO:+ 2}: runner · verify-component.sh $TIER"
   antes=$(head -1 "$D1/results/latest/resumen.txt" 2>/dev/null | grep -oE '[0-9]{8}-[0-9]{6}')
   t0=$(date +%s)
-  pwsh -NoProfile -File "$D1/run-tests.ps1" -Tier "$TIER" > /dev/null 2>&1; rc=$?
+  KEEP_DB=1 bash "$D1/scripts/verify-component.sh" "$TIER" > /dev/null 2>&1; rc=$?
   dur=$(( $(date +%s) - t0 ))
   grep -E "^(===|FAIL|ERROR)" "$D1/results/latest/resumen.txt"
   echo "# exit code del runner: $rc  ($dur s) · corrida: $(head -1 "$D1/results/latest/resumen.txt" | grep -oE '[0-9]{8}-[0-9]{6}')"
@@ -126,10 +131,9 @@ run_one() (
 if [[ "${1:-}" == "restaurar" ]]; then
   # Recuperación si un experimento se interrumpió de forma abrupta (p. ej. SIGKILL: ningún trap se ejecuta).
   for e in "$EXP"/FX-*.env; do a=$(grep -oP '^ARCHIVO="\K[^"]+' "$e"); [[ -n "$a" ]] && git -C "$KC" checkout -- "$a"; done
-  docker ps -q --filter "name=team-f-delivery1-java-tests-run" --filter "name=team-f-delivery1-ui-tests-run" | xargs -r docker rm -f >/dev/null
+  docker ps -q --filter "name=^keycloak-verify-d1-(java|ui)$" | xargs -r docker rm -f >/dev/null
   echo "producción: [$(git -C "$KC" status --porcelain services/src/main server-spi/src/main js/apps/admin-ui/src/organizations/DetailOrganization.tsx js/apps/admin-ui/src/organizations/DetailOraganzationHeader.tsx)] (vacío = HEAD)"
   docker compose run --rm schema-check 2>&1 | grep -E "SCHEMA-CHECK"
-  echo "Si se interrumpió FX-13, reinstale server-spi: docker compose run --rm java-tests mvn -o -q -pl server-spi install -DskipTests"
   exit 0
 fi
 if [[ "${1:-}" == "todos" ]]; then
@@ -140,6 +144,10 @@ fi
 for fx in "$@"; do [[ -f "$EXP/$fx.env" ]] || { echo "No existe la definición $EXP/$fx.env"; exit 2; }; done
 for fx in "$@"; do
   echo ">> $fx"
+  case $fx in
+    FX-9) echo "   NO APLICA: el runner antiguo de la entrega no se importó a este repo"; continue ;;
+    FX-13) echo "   NO APLICA: cambia server-spi, que ahora es el artefacto oficial de Maven Central (ADR-0003)"; continue ;;
+  esac
   run_one "$fx" > "$OUT/$fx.txt" 2>&1
   grep -E "VEREDICTO DEL EXPERIMENTO|ATENCIÓN|ABORTA" "$OUT/$fx.txt" | sed "s/^/   /"
 done

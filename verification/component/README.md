@@ -29,27 +29,37 @@ docker compose run --rm ui-tests install   # 5. pnpm install de admin-ui y sus l
 `kc-db` solo queda *healthy* cuando ya existen las tablas `org` y `org_domain`, no basta con que PostgreSQL acepte conexiones.
 Por eso los servicios que dependen de la BD esperan a que termine el paso 2.
 
-## Un solo comando: todas las suites con veredicto por test (REQ-06)
+## Un solo comando: todas las suites con veredicto por test (KC-10)
 
-```powershell
-docker compose up -d kc-db                        # si no está arriba (el runner NO la arranca)
-pwsh ./run-tests.ps1                              # o: powershell -ExecutionPolicy Bypass -File .
-un-tests.ps1
-pwsh ./run-tests.ps1 -Tier api                    # un solo tier: datos | logica | api | ui (se pueden combinar)
+```bash
+just verify-component              # todo: datos, lógica, API, mutación y UI, sobre las fuentes de 26.8.4
+just verify-component logica api   # solo esos tiers: datos | logica | api | pit | ui
 ```
 
-El runner ejecuta, en orden: datos (`sql-tests`), lógica y API (`java-tests`) y UI (`ui-tests`).
-Imprime `PASS|FAIL|ERROR <ID> <descripción>` por test, un resumen por tier y un resumen global.
-El veredicto sale de los reportes reales: salida del oráculo SQL, XML de Surefire y JUnit de vitest.
+Crea y destruye su propia BD, con el nombre `keycloak-verify-d1` y un puerto libre: no toca los contenedores ni los volúmenes de la
+entrega. Los tres grupos (SQL, Maven y vitest) corren a la vez. Reemplaza a `run-tests.ps1` (REQ-06), que solo corría en PowerShell y
+no creaba la BD; las reglas de veredicto son las mismas.
 
-Códigos de salida:
+Prueba el **código fuente del tag 26.8.4**, no la imagen publicada. Solo compila `services`; los demás módulos son los artefactos
+oficiales de Maven Central ([ADR-0003](../../docs/adr/0003-componente-artefactos-de-maven-central.md)).
+
+Imprime `PASS|FAIL|ERROR <ID> <descripción>` en `results/<fecha-hora>/resumen.txt`, y las cifras de JaCoCo y PIT con su alcance en
+`alcance.md`. Códigos de salida:
 - **0**: todo PASS.
 - **1**: hay algún FAIL.
-- **2**: algún tier no produjo veredicto (por ejemplo, `kc-db` apagada o un error de compilación).
+- **2**: algún tier no produjo veredicto (por ejemplo, la BD apagada o un error de compilación), o quedó algo sin limpiar.
 
-Todo queda en `results/<yyyyMMdd-HHmmss>/` (logs, `surefire/`, `ui-junit.xml`, `resumen.txt`), con copia en `results/latest/`.
-Última corrida: **114/114 PASS** (datos 42, lógica 25, API 35, UI 12).
-Verificación del propio runner (una falla por tier y la BD caída): `bash delivery1/scripts/verificar-runner.sh`, desde la raíz del repo.
+En GitHub corre `verify-component.yml`, manual y semanal. Resultado sobre 26.8.4: `evidence/KC-10-fuentes-26.8.4.md`.
+Verificación del propio runner (una falla por tier y la BD caída), desde la raíz del repo:
+
+```bash
+bash verification/component/scripts/verify-component.sh db-up
+bash verification/component/scripts/verificar-runner.sh R-1
+bash verification/component/scripts/verify-component.sh db-down
+```
+
+Las secciones siguientes describen el entorno de la entrega. Los comandos `docker compose` sueltos usan los nombres de la entrega
+(`team-f-delivery1`); para usar los de este repo, antes: `. scripts/entorno.sh`.
 
 ## Ejecutar cada suite por separado
 
@@ -164,7 +174,8 @@ Las salidas de build que quedan en `keycloak/` (`target/`, `.wireit/`, `.kiota/`
 | `docker/sql-tests/run-sql.sh` | Ejecuta cada `.sql` con `psql -v ON_ERROR_STOP=1` y da un veredicto por archivo. |
 | `docker/java-tests/run-java.sh` | Modos `build`, `compile`, `test <patrón>` y `mvn <args>`. Usa `-nsu` para no reemplazar los SNAPSHOT locales. |
 | `docker/ui-tests/Dockerfile`, `run-ui.sh` | Node 24.22.2 con pnpm 11.1.1, más libssl3/libicu72 para Kiota. Modos `install`, `test [filtro] [args vitest]` y `pnpm <args>`. |
-| `run-tests.ps1` | **Comando único** (REQ-06). |
+| `scripts/verify-component.sh`, `scripts/veredictos.py`, `scripts/entorno.sh` | **Comando único** (KC-10): runner, veredictos y entorno aislado. |
+| `patches/keycloak-26.8.4-tests.patch` | `EX-5.7`, propio de 26.8.4. `keycloak-tests.patch` no cambia. |
 | `docker-compose.sin-red.yml` | Override sin red para `java-tests` (REQ-04). |
 | `scripts/huella-fuentes.sh` | Huella reproducible de la versión bajo prueba (REQ-00). |
 | `scripts/inyectar-falla.sh`, `scripts/mutaciones/*.py` | Experimentos de "romper a propósito" en producción, con reversión verificada. |

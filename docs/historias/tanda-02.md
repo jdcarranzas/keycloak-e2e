@@ -104,8 +104,10 @@ La casilla abierta espera la primera corrida completa de `verify.yml` en `main`.
 en el repo.
 
 **Criterios de aceptación**
-- [ ] `just verify-component` descarga el código del tag `26.8.4` con
-      `fetch-keycloak.sh <commit> .`, aplica el parche y corre los tiers de datos, lógica, API y UI.
+- [ ] `just verify-component` descarga el código del tag `26.8.4` con `fetch-keycloak.sh <commit>`, aplica el parche y corre los
+      tiers de datos, lógica, API y UI. Solo compila `services`; los demás módulos son los artefactos oficiales `26.8.4` de Maven
+      Central, con versión exacta, sin SNAPSHOT ni rangos y con checksum verificado (criterio cambiado por Juan el 2026-12-22,
+      ADR-0003; antes pedía el árbol completo).
 - [ ] Si el parche no aplica en `26.8.4`, se documenta cada ajuste. Si el costo no se justifica, D1 se queda en `d22c7c58` y se
       rotula así (decisión en ADR).
 - [ ] Workflow aparte, manual y programado, con caché de Maven y pnpm. No bloquea PRs: la primera compilación tomó 12 min 42 s en
