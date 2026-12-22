@@ -115,6 +115,7 @@ class S3KeycloakSmtpTest {
     // ---------------------------------------------------------------- conectividad
 
     @Test
+    @Tag("pr")
     @DisplayName("M1 conectividad: invitar entrega exactamente un correo al buzón del destinatario")
     void m1() {
         Resp r = invite("m1@acme.test");
@@ -262,6 +263,7 @@ class S3KeycloakSmtpTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName("M4 negativo: invitación pendiente o ya miembro → 409 y ningún correo nuevo")
     void m4() {
         Resp first = invite("m4@acme.test");
@@ -309,6 +311,7 @@ class S3KeycloakSmtpTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "M5 negativo: email inválido → 400, ningún correo y ninguna fila en ORG_INVITATION")
     void m5() {

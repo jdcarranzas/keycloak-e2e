@@ -78,6 +78,7 @@ class S1KeycloakPostgresTest {
     // ---------------------------------------------------------------- conectividad
 
     @Test
+    @Tag("pr")
     @DisplayName("D1 conectividad: Keycloak migró el esquema de Organizations en la BD efímera")
     void d1() {
         long tables =
@@ -108,6 +109,7 @@ class S1KeycloakPostgresTest {
     // ---------------------------------------------------------------- interfaz
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "D2 interfaz: crear sin alias deja ALIAS=NAME, ENABLED y un grupo interno de tipo organización")
     void d2() {
@@ -143,6 +145,7 @@ class S1KeycloakPostgresTest {
     // ---------------------------------------------------------------- datos y límites
 
     @Test
+    @Tag("pr")
     @DisplayName("D3 límite: nombre de 255 caracteres cruza K2→K1 y se almacena íntegro")
     void d3() {
         String name = "a".repeat(255);
@@ -163,6 +166,7 @@ class S1KeycloakPostgresTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName("D5 datos: texto no ASCII ida y vuelta API→BD→API sin pérdida")
     void d5() {
         String name = "Organización Ñandú ✓";
@@ -206,6 +210,7 @@ class S1KeycloakPostgresTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "D6 interfaz: nombre con espacio y sin alias se rechaza con 400 (el alias heredado es inválido)")
     void d6() {
@@ -286,6 +291,7 @@ class S1KeycloakPostgresTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "D10 datos: un dominio no se comparte entre organizaciones (regla que el esquema no impone)")
     void d10() {
@@ -331,6 +337,7 @@ class S1KeycloakPostgresTest {
     // concurrencia
 
     @Test
+    @Tag("pr")
     @DisplayName("D11 error: segundo alta con el mismo nombre responde 409 y queda 1 fila")
     void d11() {
         Resp first = createOrg(KcAdmin.obj().put("name", "dup-d11").put("alias", "dup-d11"));
@@ -400,6 +407,7 @@ class S1KeycloakPostgresTest {
     }
 
     @Test
+    @Tag("pr")
     @DisplayName(
             "D15 interfaz: agregar un usuario existente crea 1 membresía UNMANAGED en el grupo de la org; repetir da 409")
     void d15() {

@@ -82,3 +82,7 @@ regression: tools
 # System suite (KC-08) on a throwaway deployment of the published image; not part of `check`. `just verify-system compose`: D3's own compose.
 verify-system *args:
     bash verification/system/scripts/verify-system.sh {{args}}
+
+# Integration suites (KC-09) with Testcontainers and the published image; not part of `check`. Arguments: suites (default: all).
+verify-integration *args:
+    bash verification/integration/scripts/verify-integration.sh {{args}}

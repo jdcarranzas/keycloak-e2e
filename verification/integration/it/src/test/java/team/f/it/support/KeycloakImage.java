@@ -59,6 +59,17 @@ public final class KeycloakImage {
         return value;
     }
 
+    public static boolean isLegacy() {
+        return NAME.equals(LEGACY);
+    }
+
+    /** Versión que debe reportar la imagen, según {@code versions.env} (KC-09). */
+    public static String expectedVersion() {
+        return isLegacy()
+                ? env("KEYCLOAK_LEGACY_VERSION")
+                : env("KEYCLOAK_IMAGE").replaceAll("^.*:([^:@]+)@.*$", "$1");
+    }
+
     public static boolean exists() {
         try {
             DockerClientFactory.instance().client().inspectImageCmd(NAME).exec();
@@ -70,7 +81,7 @@ public final class KeycloakImage {
 
     /** Devuelve el nombre de la imagen, construyéndola si no existe todavía. */
     public static synchronized String ensureBuilt() {
-        if (exists() || !NAME.equals(LEGACY)) {
+        if (exists() || !isLegacy()) {
             return NAME;
         }
         if (!Files.isRegularFile(DIST)) {

@@ -16,7 +16,7 @@ name: team-f-delivery2
 
 x-it-common: &it-common
   build: ./docker/it
-  image: team-f-delivery2/it:maven-3.9.11-temurin-21-pw-1.65.1
+  image: ${IT_IMAGE:-team-f-delivery2/it:maven-3.9.11-temurin-21-pw-1.65.1}
   environment:
     MAVEN_CONFIG: /root/.m2
     MAVEN_OPTS: -Xmx2g
@@ -34,6 +34,7 @@ x-it-common: &it-common
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     # Imágenes de la corrida, desde versions.env (KC-04). KC_IMAGE, si se define, reemplaza a la imagen histórica.
     KC_IMAGE: ${KC_IMAGE:-}
+    KEYCLOAK_IMAGE: ${KEYCLOAK_IMAGE:?source scripts/versions.sh}
     KEYCLOAK_LEGACY_IMAGE: ${KEYCLOAK_LEGACY_IMAGE:?source scripts/versions.sh}
     KEYCLOAK_LEGACY_VERSION: ${KEYCLOAK_LEGACY_VERSION:?source scripts/versions.sh}
     POSTGRES_VERIFICATION_IMAGE: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}

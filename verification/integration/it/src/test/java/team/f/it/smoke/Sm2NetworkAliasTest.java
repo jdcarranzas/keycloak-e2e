@@ -28,7 +28,8 @@ import java.time.Duration;
 class Sm2NetworkAliasTest {
 
     private static final DockerImageName PG =
-            DockerImageName.parse(System.getProperty("image.postgres"));
+            DockerImageName.parse(System.getProperty("image.postgres"))
+                    .asCompatibleSubstituteFor("postgres");
 
     @Test
     @DisplayName(
