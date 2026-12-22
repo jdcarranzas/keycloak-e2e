@@ -1,4 +1,4 @@
-# devops-grupo-3 · Keycloak
+# keycloak-e2e · Plataforma
 
 Proyecto del módulo del diplomado **Fundamentos de DevOps y SRE** (Posgrados en Ingeniería de Sistemas y Computación, 2026-02).
 

@@ -90,7 +90,7 @@
     {
       "title": "Runbooks",
       "type": "link",
-      "url": "https://github.com/jdcarranzas/devops-grupo-3/tree/main/observability/runbooks",
+      "url": "https://github.com/jdcarranzas/keycloak-e2e/tree/main/platform/observability/runbooks",
       "targetBlank": true
     }
   ],
