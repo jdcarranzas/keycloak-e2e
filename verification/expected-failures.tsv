@@ -1,3 +1,6 @@
-# Known FAILs kept as strict expected failures (docs/DEFECTOS.md). One per line: defect id <TAB> start of the JUnit testcase name.
-# A listed case that passes, or is missing from the report, makes `just test` fail: the defect is reviewed, not hidden.
-H-8	S2 consumidor: keycloak-admin-client contra el contrato organizations-api.json > C-T tiempo:
+# Known FAILs kept as strict expected failures (docs/DEFECTOS.md). One per line:
+#   suite <TAB> defect id (delivery-finding) <TAB> start of the JUnit testcase name
+# Each suite reads only its lines. A listed case that passes, or is missing from that suite's report, makes it fail: the defect is
+# reviewed, not hidden. Suites: contract (`just test`), system (`just verify-system`).
+contract	D2-H8	S2 consumidor: keycloak-admin-client contra el contrato organizations-api.json > C-T tiempo:
+system	D3-H1	test_domain_shape_rules[T24]
