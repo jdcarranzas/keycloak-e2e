@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** borrador, ajustado al cerrar la tanda 01 (2026-12-22). KC-07 ya publica la imagen que usa `prod`.
+**Estado:** en curso (2026-12-22). Primer bloque: KC-08 y KC-09; después se para a revisar. Decisiones R1–R7 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -32,6 +32,25 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
 - **Defectos conocidos.** `docs/DEFECTOS.md` + `verification/expected-failures.tsv` ya implementan el fallo esperado estricto (H-8).
   KC-11 lo extiende; no hace falta otro mecanismo.
 
+### Decisiones de la revisión (2026-12-22)
+
+- **R1 · Imagen bajo prueba.** `KEYCLOAK_IMAGE` de `versions.env` es la **base** oficial, no la que se despliega. Las suites prueban la que
+  publica el CI: la que nombra `prod.tfvars`. Llega por `KC_IMAGE`, sin una segunda copia de la referencia, y cada corrida guarda el
+  digest. En un PR, el *smoke* prueba la imagen construida en ese mismo run desde `platform/image`.
+- **R2 · Ambiente aislado.** La verificación usa Terraform con `project_name=keycloak-verify`, y estado, `TF_DATA_DIR`, subredes y puertos
+  propios. Nunca lee ni toca el estado, los contenedores o los volúmenes de `keycloak-dev` ni `keycloak-prod`. Antes de aplicar, el plan
+  debe mostrar solo recursos `keycloak-verify-*` por crear; si no, se detiene.
+- **R3 · Realm y correo de prueba.** El realm se carga por la Admin API después de desplegar (la plataforma no arranca con
+  `--import-realm`). Mailpit y el runner se unen a la red backend de `keycloak-verify`. Los módulos de Terraform no cambian por esto.
+- **R4 · Un factor a la vez.** Para explicar una diferencia: primero la imagen nueva en el compose original de la suite (cambia solo la
+  versión) y después sobre `platform/` (cambia solo la topología).
+- **R5 · Fallos esperados por suite.** Hoy `scripts/junit.py` exige que **todos** los listados aparezcan en el reporte: agregar T24 rompería
+  `just test`. Cada línea lleva su suite, y los identificadores llevan la entrega (`D3-H1`), porque `H-1` se repite entre entregas.
+- **R6 · CI.** La verificación va en `verify.yml`, aparte de `ci.yml`: *smoke* en cada PR; completa manual y programada. `infra.yml` y los
+  10 gates no cambian. Sin runners propios.
+- **R7 · Fallo nuevo.** Si un caso que pasaba falla, no se marca como esperado ni se cambia la aserción para ponerlo en verde: se
+  diagnostica y se reporta. Solo Juan acepta un fallo esperado nuevo.
+
 ---
 
 ## KC-08 · Suite de sistema contra la plataforma
@@ -41,8 +60,12 @@ un montaje parecido.
 
 **Criterios de aceptación**
 - [ ] `just verify-system` corre los 57 casos de D3 contra `platform/` (dos réplicas y HAProxy), con URL y credenciales por variable.
-- [ ] El realm de prueba y Mailpit se agregan como *overlay* de verificación; el despliegue `prod` no los trae.
-- [ ] Tabla caso por caso: `d22c7c58` frente a la imagen actual. Todo cambio de veredicto tiene causa: versión, topología o prueba.
+- [ ] Despliega y destruye `keycloak-verify` (R2), falle o no; al final no queda nada suyo y lo demás sigue igual (lista de
+      contenedores antes y después).
+- [ ] El realm de prueba y Mailpit se agregan solo para verificar (R3); el despliegue `prod` no los trae.
+- [ ] T24 queda como fallo esperado estricto de esta suite (R5), si sigue fallando en 26.8.4.
+- [ ] Tabla caso por caso: `d22c7c58`, imagen actual en el compose de D3, e imagen actual en `platform/` (R4). Todo cambio de veredicto
+      tiene causa: versión, topología o prueba.
 - [ ] Las pruebas esperan con condición, no con pausas; tres corridas seguidas dan el mismo resultado.
 
 **Depende de:** KC-07.
@@ -54,9 +77,12 @@ un montaje parecido.
 **Como** desarrollador, **quiero** las sub-estructuras de D2 sobre la imagen por digest, **para** no compilar Keycloak en cada corrida.
 
 **Criterios de aceptación**
-- [ ] `just verify-integration` corre S1 a S4, el lado proveedor de S2 y los flujos con Testcontainers y la imagen de `versions.env`.
+- [ ] `just verify-integration` corre S1 a S4, el lado proveedor de S2 y los flujos con Testcontainers y la imagen publicada (R1).
       El lado consumidor de S2 ya corre en `just test` (KC-06).
-- [ ] El *smoke* de PR usa un subconjunto fijo con tiempo máximo acordado al medirlo; la suite completa es programada o manual.
+- [ ] El *smoke* de PR (`verify.yml`, R6) usa un subconjunto fijo con tiempo máximo acordado al medirlo; la suite completa es programada
+      o manual. Un defecto inyectado (p. ej. `E1.2`) hace fallar el *smoke*.
+- [ ] Los 12 FAIL conocidos quedan como fallos esperados estrictos de su suite (R5); `Req00KeycloakImageTest` se adapta a la imagen
+      publicada o se retira con su motivo.
 - [ ] El runner es multiplataforma (hoy es `run-tests.ps1`) y conserva los códigos 0, 1 y 2.
 - [ ] No quedan contenedores ni redes al terminar, falle o no.
 - [ ] Misma tabla de comparación que KC-08.
