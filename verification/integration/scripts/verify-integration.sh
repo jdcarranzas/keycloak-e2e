@@ -53,7 +53,10 @@ mkdir -p "$out"
 others > "$out/before.txt"
 docker image inspect "$KC_IMAGE" >/dev/null 2>&1 || docker pull -q "$KC_IMAGE" || { say "INCONCLUSIVE: cannot get $KC_IMAGE"; exit 2; }
 docker build -q -f tools/python.Dockerfile -t $py . >/dev/null || exit 2
-docker build -q -t $IT_IMAGE $dir/docker/it >/dev/null || exit 2
+# Its build downloads from apt and Maven Central: one retry for a network cut. The tests are never retried.
+build() { docker build --progress plain -t $IT_IMAGE $dir/docker/it >> "$out/build.log" 2>&1; }
+build || { say "runner build failed, trying once more"; sleep 10; build; } ||
+  { tail -40 "$out/build.log"; say "INCONCLUSIVE: cannot build the runner"; exit 2; }
 {
   echo "run=$run"
   echo "commit=$(git rev-parse HEAD)"
