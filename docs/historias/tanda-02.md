@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** borrador, ajustado al cerrar la tanda 01 (2026-12-22). No empieza hasta KC-07: `prod` y la imagen publicada salen de ese CI.
+**Estado:** borrador, ajustado al cerrar la tanda 01 (2026-12-22). KC-07 ya publica la imagen que usa `prod`.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -16,8 +16,12 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
 - **Las suites siguen en el build histórico.** Leen `KEYCLOAK_LEGACY_IMAGE`, `_COMMIT` y `_VERSION` de `versions.env` (ADR-0001, transición).
   Pasar una suite a la imagen desplegada es poner `KC_IMAGE` y que su compose o `KeycloakImage.java` deje de caer en `LEGACY`;
   la tanda termina cuando ninguna suite lee esas claves y se borran de `versions.env`.
-- **Imagen de `prod`.** `environments/prod.tfvars` despliega `ghcr.io/jdcarranzas/devops-grupo-3:sha-a3676e7`, la imagen del repo de
-  origen. KC-08 necesita la imagen que publica este repo (KC-07).
+- **Imagen de `prod`.** `environments/prod.tfvars` apunta a `ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo>`, publicada por el CI (KC-07).
+  Falta aplicarla: el `prod` local sigue con la imagen del repo de origen hasta el próximo despliegue. El paquete es privado: hace
+  falta `docker login ghcr.io` para descargarla, también en KC-08 y KC-09.
+- **Los jobs del CI no comparten disco.** `regression` no ve los reportes de `test`: una suite nueva deja sus cifras en su propio job, y
+  lo que falta se omite de `metrics.extra.json`, no se escribe como 0.
+- **Tiempo del CI:** unos 15 min por run, en serie. El *smoke* de KC-09 se suma a ese tiempo.
 - **Versión de Keycloak: `26.8.4`** (ADR-0002, 2026-12-22). Reemplazó a `26.8.0` por la CVE crítica CVE-2026-114938; 0 críticas
   y `.trivyignore` eliminado. El `kc-schema` de D1 ya crea el esquema con 26.8.4.
 - **Árbol de Keycloak por commit.** `scripts/fetch-keycloak.sh` trae `services` y `js` en modo disperso; `.` trae el árbol completo

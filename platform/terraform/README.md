@@ -68,7 +68,7 @@ Ambos ambientes pueden convivir en el mismo host (nombres, subredes y puertos di
 
 | | dev | prod |
 |---|---|---|
-| Imagen Keycloak | construida del `Dockerfile` | `ghcr.io/...:sha-<commit>` publicada por el CI |
+| Imagen Keycloak | construida del `Dockerfile` | `ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo>` publicada por el CI |
 | Keycloak (por réplica) | 2 réplicas · 1 CPU · 1024 MB | 2 réplicas · 2 CPU · 2048 MB |
 | HAProxy | 0.5 CPU · 256 MB | 0.5 CPU · 256 MB |
 | PostgreSQL | 0.5 CPU · 512 MB | 1 CPU · 1024 MB |

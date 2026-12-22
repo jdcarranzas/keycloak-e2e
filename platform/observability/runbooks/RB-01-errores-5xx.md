@@ -153,11 +153,10 @@ configuración, ir a 2.D.
 
 ### 2.D Error de aplicación tras un cambio
 
-1. Revisar el último despliegue: GitHub → *Actions → Deploy* (commit e imagen desplegados) y `git log -5 --oneline`.
-2. **Rollback** a la imagen anterior, que está en GHCR con tag inmutable `sha-<commit>`:
-   GitHub → *Actions → Deploy → Run workflow* con `image_tag = sha-<commit_anterior>`, o a mano:
+1. Revisar la imagen desplegada (`docker image inspect -f '{{.RepoTags}}' $(docker inspect -f '{{.Image}}' "$P-keycloak-1")`) y `git log -5 --oneline`.
+2. **Rollback** a la imagen anterior, que está en GHCR con el SHA completo del commit como tag:
    ```powershell
-   ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/devops-grupo-3:sha-<commit_anterior> `
+   ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo del commit anterior> `
        -StateDir C:/terraform-state/devops-grupo-3
    ```
    El rollback también es un rolling update: no agrega tiempo de caída.

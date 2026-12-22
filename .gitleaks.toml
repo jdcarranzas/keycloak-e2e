@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Image tag of this repo: the full SHA of a public commit, not a key"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''^keycloak-e2e:[0-9a-f]{40}["`]?$''']

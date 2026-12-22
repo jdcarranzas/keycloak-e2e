@@ -21,7 +21,7 @@
 .EXAMPLE
     # Despliegue manual de la imagen de un commit (desde la carpeta `platform/`)
     $env:TF_VAR_db_password = "..."; $env:TF_VAR_keycloak_admin_password = "..."
-    ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/devops-grupo-3:sha-1a2b3c4 -StateDir C:\terraform-state\devops-grupo-3
+    ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo del commit> -StateDir C:\terraform-state\devops-grupo-3
 #>
 [CmdletBinding()]
 param(

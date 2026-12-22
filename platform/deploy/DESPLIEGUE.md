@@ -91,7 +91,7 @@ Requisitos: Docker Desktop, PowerShell 7.3 o superior (`pwsh -v`), Git y Terrafo
    $env:TF_VAR_db_password = "<igual que en .env>"
    $env:TF_VAR_keycloak_admin_password = "<igual que en .env>"
    # Contraseñas de al menos 12 caracteres, sin < >; las mismas en el .env y en los secretos de GitHub
-   ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/devops-grupo-3:sha-<commit> `
+   ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo> `
        -StateDir C:/terraform-state/devops-grupo-3
    ```
 

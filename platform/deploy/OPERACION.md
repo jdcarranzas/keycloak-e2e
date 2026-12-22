@@ -100,9 +100,8 @@ Los **errores** no se ven en `docker stats`. Se ven en:
 
 ## 4. Desplegar un cambio
 
-Normal (por el pipeline): rama → PR → aprobación de un compañero → merge → *Actions → Deploy* corre solo.
-
-A mano (pruebas o emergencia):
+Rama → PR → CI en verde → merge. El CI de `main` publica la imagen; el despliegue es a mano (D4). El paquete de GHCR es privado:
+antes, `docker login ghcr.io` con un token que tenga `read:packages`.
 
 ```powershell
 git checkout main; git pull
@@ -110,7 +109,8 @@ git checkout main; git pull
 ./deploy/deploy.ps1 -Environment prod -Image $env:KC_IMAGE -StateDir $env:TF_STATE_DIR
 ```
 
-Debe terminar en `issuer correcto` y `No changes`. Rollback: el mismo comando con `-Image ghcr.io/jdcarranzas/devops-grupo-3:sha-<commit anterior>`.
+Debe terminar en `issuer correcto` y `No changes`. Rollback: el mismo comando con `-Image ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo del commit anterior>`.
+El primer despliegue desde este repo reemplaza `ghcr.io/jdcarranzas/devops-grupo-3:sha-b22e8a9`: su rollback es a esa imagen.
 
 ## 5. Reiniciar la telemetría (historial limpio)
 

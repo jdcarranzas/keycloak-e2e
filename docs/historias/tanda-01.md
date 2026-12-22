@@ -1,7 +1,7 @@
 # Tanda 01 · Un repo, una versión y un CI
 
-**Estado:** KC-01 a KC-06 hechas (2026-12-22). Sus PRs #1 a #7 están en el repo archivado `keycloak-e2e-archivo` (privado): el
-historial se reescribió por D5 (ver `docs/PROCEDENCIA.md`) y este repo nació de nuevo con el historial limpio. KC-07 espera CS-09 (`infra.yml` en `ci-standard` v1.2.0).
+**Estado:** cerrada (2026-12-22). Los PRs de KC-01 a KC-06, #1 a #7, están en el repo archivado `keycloak-e2e-archivo` (privado): el
+historial se reescribió por D5 (ver `docs/PROCEDENCIA.md`) y este repo nació de nuevo con el historial limpio. KC-07 usa `infra.yml` de `ci-standard` v1.2.0 (CS-09).
 Las decisiones D1–D6 están cerradas, abajo.
 
 **Objetivo de la tanda:** al cerrarla, existe un repo `keycloak-e2e` con la plataforma y la verificación importadas, sin el código
@@ -160,14 +160,22 @@ de D1–D4 llegan en la tanda 02. Linux sin root verificado aquí.
 **Como** dueño del portafolio, **quiero** el mismo pipeline que en los demás repos, **para** que la página lea sus métricas igual.
 
 **Criterios de aceptación**
-- [ ] `.github/workflows/ci.yml` corto, `profile: service`, `permissions: { contents: read, packages: write }`.
+- [x] `.github/workflows/ci.yml` corto, `profile: service`, `permissions: { contents: read, packages: write }`.
 - [ ] Reemplaza `ci.yml`, `terraform.yml` y `observability.yml`; una tabla en el PR muestra a qué gate fue cada paso y que no se
       perdió ninguno.
-- [ ] `deploy.yml` **no** se importa como workflow activo (D4). El repo nuevo no registra runners propios.
-- [ ] Gates 1–8 y `metrics` en verde en el PR; `publish` sube la imagen a GHCR por SHA al fusionar.
-- [ ] Artefacto `portfolio-metrics` válido, con `image` y `extra`.
+- [x] `deploy.yml` **no** se importa como workflow activo (D4). El repo nuevo no registra runners propios.
+- [x] Gates 1–8 y `metrics` en verde en el PR; `publish` sube la imagen a GHCR por SHA al fusionar.
+- [x] Artefacto `portfolio-metrics` válido, con `image` y `extra`.
 
 **Depende de:** KC-06, CS-09.
+
+**Cierre:** PR #4 (CI) y PR #6 (`prod` usa la imagen de este repo). Primera imagen publicada:
+`ghcr.io/jdcarranzas/keycloak-e2e:9721d5e8fcb762347c36c47a5c6d08e5011c93a5`,
+digest `sha256:9d4749cd1b00fde63e25185e202f4706467d98884a0c6ee1d60414fad4206cd2`
+([run](https://github.com/jdcarranzas/keycloak-e2e/actions/runs/51061008814)). Una regla de alerta rota hizo fallar `test`.
+
+La segunda casilla queda abierta: la tabla está en el PR #4 y ningún gate que bloqueaba se perdió, pero dos pasos informativos no
+se trasladaron: el reporte completo de Trivy (HIGH o menores) y los logs del plan como artefactos.
 
 ---
 

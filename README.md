@@ -66,7 +66,7 @@ figures of the deployed image.
 
 ## Project status
 
-Consolidation in progress (batch 01: one repo, one version, one CI). Next: run the four levels against the deployed image
+Batch 01 is done: one repo, one version, one CI that publishes the image. Next: run the four levels against that image
 (batch 02), then the full deploy–verify–break–recover cycle (batch 03).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
