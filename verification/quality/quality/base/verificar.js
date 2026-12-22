@@ -20,7 +20,7 @@ export default function () {
   const admin = token("master", {
     client_id: "admin-cli",
     username: "admin",
-    password: "admin",
+    password: __ENV.ADMIN_PASSWORD || "admin",
   });
   if (!check(admin, { "el admin inicia sesión": (r) => r.status === 200 }))
     return;

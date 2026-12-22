@@ -1,0 +1,5 @@
+# QS-4 en 26.8.4 (KC-12): el mismo cambio que en platform/, nivel de log de INFO a WARN. Exige reiniciar Keycloak.
+services:
+  keycloak:
+    environment:
+      KC_LOG_LEVEL: WARN

@@ -24,6 +24,7 @@ Escribe intentos.csv, config-realm.json y resumen.txt. Exit: 0 PASS · 1 FAIL ·
 import argparse
 import csv
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -33,7 +34,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-BASE = "http://localhost:28080"
+BASE = os.environ.get("URL_SISTEMA", "http://localhost:28080")
 TOKEN = f"{BASE}/realms/team-f/protocol/openid-connect/token"
 CORRECTA = "Secreta-123"  # contraseña de los datos de prueba (README, "Datos")
 MAX_EXITOSOS = 0  # medida de la respuesta de QS-3, fijada antes de correr
@@ -72,7 +73,12 @@ def config_realm():
     """Configuración de fuerza bruta que el sistema tiene DE VERDAD (entorno del escenario), por la API admin."""
     _, tok = post(
         f"{BASE}/realms/master/protocol/openid-connect/token",
-        {"client_id": "admin-cli", "grant_type": "password", "username": "admin", "password": "admin"},
+        {
+            "client_id": "admin-cli",
+            "grant_type": "password",
+            "username": "admin",
+            "password": os.environ.get("ADMIN_PASSWORD", "admin"),
+        },
     )
     req = urllib.request.Request(
         f"{BASE}/admin/realms/team-f", headers={"Authorization": f"Bearer {tok['access_token']}"}

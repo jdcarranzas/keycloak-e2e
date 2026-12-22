@@ -13,10 +13,13 @@ cd "$(dirname "$0")/../.." || exit 1
 modo=${1:?base | bloqueo}
 estimulo=${2:-ataque}
 shift $(( $# < 2 ? $# : 2 ))
+# shellcheck disable=SC1091 # functions of the system under test
+. scripts/objetivo.sh
 COMPOSE=(-f docker-compose.yml)
 if [[ $modo == bloqueo ]]; then
   python quality/qs-3/realm-bloqueo.py || exit 3
   COMPOSE+=(-f deploy/overlays/qs-3-bloqueo.yml)
+  export REALM=deploy/overlays/qs-3-realm/team-f-realm.json   # the same realm, for platform/
 elif [[ $modo != base ]]; then
   echo "modo desconocido: $modo (base | bloqueo)"; exit 2
 fi
@@ -28,22 +31,18 @@ case $estimulo in
 esac
 
 OUT="results/qs-3/$(date +%Y%m%d-%H%M%S)-$modo-$estimulo"
-desplegar() {
-  docker compose "${COMPOSE[@]}" down -v >/dev/null 2>&1
-  docker compose "${COMPOSE[@]}" up -d --wait >/dev/null 2>&1
-}
 final=0
 for i in 1 2 3; do
   mkdir -p "$OUT/$i"
   echo "== QS-3 $modo/$estimulo, repetición $i: desplegando"
-  desplegar || { echo "el sistema no arrancó: INCONCLUSO"; final=3; continue; }
+  desplegar "$OUT/$i" || { echo "el sistema no arrancó: INCONCLUSO"; final=3; continue; }
   python quality/qs-3/ataque.py "$OUT/$i" --control || { echo "control fallido: INCONCLUSO"; final=3; continue; }
-  desplegar || { echo "el sistema no arrancó: INCONCLUSO"; final=3; continue; }
+  desplegar "$OUT/$i" || { echo "el sistema no arrancó: INCONCLUSO"; final=3; continue; }
   bash scripts/entorno.sh > "$OUT/$i/entorno.txt"
   echo "== QS-3 $modo/$estimulo, repetición $i: ataque"
   python quality/qs-3/ataque.py "$OUT/$i" "${ARGS[@]}"; rc=$?
   (( rc > final )) && final=$rc
 done
 grep -H 'logins exitosos\|correcta:\|QS-3' "$OUT"/*/resumen.txt > "$OUT/resumen-3.txt" 2>/dev/null
-docker compose "${COMPOSE[@]}" down -v >/dev/null 2>&1
+bajar > "$OUT/retiro.log" 2>&1 || { cat "$OUT/retiro.log"; final=3; }
 echo "Resultados: $OUT (exit $final)"; exit $final

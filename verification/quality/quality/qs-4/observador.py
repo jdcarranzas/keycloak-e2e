@@ -11,11 +11,13 @@ Escribe logins.csv y resumen.txt. Exit: 0 PASS, 1 FAIL, 3 INCONCLUSO (fallos ant
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
 import threading
 import time
+from datetime import UTC, datetime, timedelta
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,7 +25,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-URL = "http://localhost:28080/realms/team-f/protocol/openid-connect/token"
+URL = os.environ.get("URL_SISTEMA", "http://localhost:28080") + "/realms/team-f/protocol/openid-connect/token"
 CADA_S, ANTES_S, DESPUES_S, ESPERA_S = 0.5, 10, 10, 10
 MAX_FALLOS, MAX_DURACION_S = 0, 300  # medida de la respuesta de QS-4, fijada antes de correr
 
@@ -70,7 +72,7 @@ except Exception as e:
 principal = threading.Thread(target=cliente)
 principal.start()
 time.sleep(ANTES_S)
-inicio = time.monotonic()
+inicio, reloj = time.monotonic(), datetime.now(UTC)
 with open(out / "despliegue.log", "w", encoding="utf-8") as log:
     rc = subprocess.run(comando, stdout=log, stderr=subprocess.STDOUT).returncode
 fin = time.monotonic()
@@ -88,7 +90,11 @@ except Exception as e:
 
 muestras.sort()
 (out / "logins.csv").write_text(
-    "segundo,resultado,duracion_s\n" + "".join(f"{t - inicio:.1f},{r},{d:.3f}\n" for t, r, d in muestras),
+    "segundo,resultado,duracion_s,hora_utc\n"
+    + "".join(
+        f"{t - inicio:.1f},{r},{d:.3f},{(reloj + timedelta(seconds=t - inicio)).isoformat(timespec='milliseconds')}\n"
+        for t, r, d in muestras
+    ),
     encoding="utf-8",
 )
 fallos = [(t, r) for t, r, _ in muestras if r != "200"]

@@ -16,6 +16,7 @@ Escribe costo.txt. Exit 0, o 3 si no hay sistema.
 """
 
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -24,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
-TOKEN = "http://localhost:28080/realms/team-f/protocol/openid-connect/token"
+TOKEN = os.environ.get("URL_SISTEMA", "http://localhost:28080") + "/realms/team-f/protocol/openid-connect/token"
 CORRECTA, MALA = "Secreta-123", "Clave-incorrecta"
 
 
