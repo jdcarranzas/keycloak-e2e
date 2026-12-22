@@ -23,6 +23,8 @@ while [ $# -gt 0 ]; do
     -w) case "$2" in /*) workdir=$2 ;; *) workdir=/repo/$2 ;; esac; shift 2 ;;
     -m) src=${2%:/*} dst=/${2##*:/}
         case "$src" in /* | [A-Za-z]:*) ;; *) src=$root/$src ;; esac
+        # A malformed spec used to become a relative path (e.g. "C" from "C:/..."), and Docker created it in the repo.
+        [[ -e "$src" && "$dst" == /* ]] || { echo "tool.sh: -m needs an existing HOST and an absolute PATH: $2" >&2; exit 2; }
         command -v cygpath >/dev/null 2>&1 && src=$(cygpath -m "$src")
         opts+=(-v "$src:$dst"); shift 2 ;;
     -v) opts+=(-v "$2"); shift 2 ;;
