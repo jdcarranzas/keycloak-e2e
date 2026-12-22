@@ -5,10 +5,11 @@
 #                    (BD PostgreSQL, health y métricas) -> arranque más rápido.
 # Etapa 2 (runtime): copia solo el resultado compilado sobre una imagen limpia.
 # =============================================================================
-ARG KC_VERSION=26.8.0
+# Base image by tag and digest, from versions.env (KEYCLOAK_IMAGE): compose and Terraform pass it as a build arg.
+ARG KEYCLOAK_IMAGE
 
 # ---------- Etapa 1: build ----------
-FROM quay.io/keycloak/keycloak:${KC_VERSION} AS builder
+FROM ${KEYCLOAK_IMAGE} AS builder
 
 # Opciones de build (quedan "horneadas" en la imagen)
 ENV KC_DB=postgres \
@@ -19,7 +20,7 @@ WORKDIR /opt/keycloak
 RUN /opt/keycloak/bin/kc.sh build
 
 # ---------- Etapa 2: runtime ----------
-FROM quay.io/keycloak/keycloak:${KC_VERSION}
+FROM ${KEYCLOAK_IMAGE}
 
 LABEL org.opencontainers.image.title="keycloak-devops-grupo-3" \
       org.opencontainers.image.description="Keycloak optimizado con PostgreSQL - Proyecto Fundamentos de DevOps y SRE" \

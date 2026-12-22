@@ -18,9 +18,9 @@
 //             y baja en 20 s. Para el GameDay: la degradación aparece en ~1 minuto.
 //
 // Uso (desde la carpeta `platform/`):
-//   docker compose --env-file .env -f observability/docker-compose.yml \
+//   docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml \
 //     run --rm k6 run /scripts/carga.js                      # nominal, 10 min
-//   docker compose --env-file .env -f observability/docker-compose.yml \
+//   docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml \
 //     run --rm -e PERFIL=estres k6 run /scripts/carga.js     # estrés
 // =============================================================================
 import http from 'k6/http';

@@ -32,6 +32,13 @@ x-it-common: &it-common
     # Sin esto, Playwright.create() descarga Chromium+Firefox+WebKit en la primera corrida.
     # Solo `pw-install` descarga navegadores, y solo Chromium.
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    # Imágenes de la corrida, desde versions.env (KC-04). KC_IMAGE, si se define, reemplaza a la imagen histórica.
+    KC_IMAGE: ${KC_IMAGE:-}
+    KEYCLOAK_LEGACY_IMAGE: ${KEYCLOAK_LEGACY_IMAGE:?source scripts/versions.sh}
+    KEYCLOAK_LEGACY_VERSION: ${KEYCLOAK_LEGACY_VERSION:?source scripts/versions.sh}
+    POSTGRES_VERIFICATION_IMAGE: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}
+    MAILPIT_IMAGE: ${MAILPIT_IMAGE:?source scripts/versions.sh}
+    TOXIPROXY_IMAGE: ${TOXIPROXY_IMAGE:?source scripts/versions.sh}
   extra_hosts:
     # En Docker Desktop ya existe; en Linux (plan B AWS) lo crea esta línea.
     - "host.docker.internal:host-gateway"
@@ -63,6 +70,8 @@ services:
     environment:
       MAVEN_CONFIG: /root/.m2
       MAVEN_OPTS: -Xmx6g -XX:+UseParallelGC
+      KEYCLOAK_LEGACY_COMMIT: ${KEYCLOAK_LEGACY_COMMIT:?source scripts/versions.sh}
+      KEYCLOAK_LEGACY_VERSION: ${KEYCLOAK_LEGACY_VERSION:?source scripts/versions.sh}
     volumes:
       - ${KEYCLOAK_SRC:-../../.keycloak/src}:/src/keycloak:ro
       - ./docker/kc-dist:/scripts:ro

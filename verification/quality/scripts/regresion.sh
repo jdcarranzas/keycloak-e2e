@@ -4,6 +4,7 @@
 #   bash scripts/regresion.sh [filtros de pytest]
 # Exit: 0 igual a la referencia · 1 distinta · 3 INCONCLUSO (el sistema no respondió).
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/.."
 export RUN_ID="$(date +%Y%m%d-%H%M%S)"
 OUT="results/regresion/$RUN_ID"

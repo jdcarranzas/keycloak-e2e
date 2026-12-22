@@ -15,6 +15,7 @@
 #      archivo de producción idéntico a HEAD, schema-check 25/25, test restaurado byte a byte.
 # Salida: verification/component/results/experiments/FX-n.txt
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 root=$(git rev-parse --show-toplevel)
 KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
 D1="$root/verification/component"; EXP="$D1/experiments"; OUT="$D1/results/experiments"

@@ -22,10 +22,10 @@
     <playwright.version>1.65.1</playwright.version>
     <slf4j.version>2.0.17</slf4j.version>
 
-    <!-- Imágenes auxiliares (tag fijo; digest en results/versiones-herramientas.txt). -->
-    <image.postgres>postgres:17.6-alpine</image.postgres>
-    <image.mailpit>axllent/mailpit:v1.33.1</image.mailpit>
-    <image.toxiproxy>ghcr.io/shopify/toxiproxy:2.12.0</image.toxiproxy>
+    <!-- Imágenes auxiliares: versions.env (KC-04), por el entorno del contenedor it. -->
+    <image.postgres>${env.POSTGRES_VERIFICATION_IMAGE}</image.postgres>
+    <image.mailpit>${env.MAILPIT_IMAGE}</image.mailpit>
+    <image.toxiproxy>${env.TOXIPROXY_IMAGE}</image.toxiproxy>
 
     <!-- Arnés (REQ-05): experimento "romper a propósito" activo (vacío = sistema intacto),
          identificador de corrida y suite (carpeta de results/). Se pasan con -Dexperiment=E1.2 … -->

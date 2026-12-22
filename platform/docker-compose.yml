@@ -1,9 +1,10 @@
-# Levanta el sistema completo con:  docker compose up -d --build
+# Levanta el sistema completo (desde platform/):
+#   docker compose --env-file ../versions.env --env-file .env up -d --build
 name: keycloak-devops
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: ${POSTGRES_IMAGE:?run with --env-file ../versions.env}
     container_name: kc-postgres
     restart: unless-stopped
     environment:
@@ -24,6 +25,8 @@ services:
     build:
       context: image
       dockerfile: Dockerfile
+      args:
+        KEYCLOAK_IMAGE: ${KEYCLOAK_IMAGE:?run with --env-file ../versions.env}
     image: ghcr.io/jdcarranzas/devops-grupo-3:local
     container_name: kc-app
     restart: unless-stopped

@@ -12,6 +12,7 @@
 #   2. Comprueba fuera de la JVM que no quedó ningún contenedor de Testcontainers (como SM-4).
 #   3. Exit code: 0 solo si mvn pasó Y no quedaron contenedores. Sin `|| true`.
 set -euo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 export MSYS_NO_PATHCONV=1   # Git Bash: no reescribir rutas del contenedor
 
 suite="${1:?uso: bash scripts/suite.sh <suite> [experimento]}"

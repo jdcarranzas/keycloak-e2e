@@ -56,9 +56,9 @@ variable "backend_subnet" {
 
 # ---------- Persistencia (PostgreSQL) ----------
 variable "postgres_image" {
-  description = "Imagen de PostgreSQL con tag fijo (no se permite latest)."
+  description = "Imagen de PostgreSQL con tag fijo (no se permite latest). Vacío = POSTGRES_IMAGE de versions.env."
   type        = string
-  default     = "postgres:17-alpine"
+  default     = null
 }
 
 variable "db_name" {
@@ -178,9 +178,9 @@ variable "keycloak_cpus" {
 
 # ---------- Balanceador (HAProxy) ----------
 variable "lb_image" {
-  description = "Imagen de HAProxy con tag fijo (rama LTS)."
+  description = "Imagen de HAProxy con tag fijo (rama LTS). Vacío = HAPROXY_IMAGE de versions.env."
   type        = string
-  default     = "haproxy:3.2.26-alpine"
+  default     = null
 }
 
 variable "lb_stats_port" {

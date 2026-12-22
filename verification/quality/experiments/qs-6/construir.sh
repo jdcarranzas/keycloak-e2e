@@ -4,6 +4,7 @@
 #   KC_IMAGE=team-f/keycloak:qs-6-ensayo-1 docker compose up -d --wait
 set -euo pipefail
 cd "$(dirname "$0")"
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 ensayo=${1:?uso: construir.sh <carpeta del ensayo>}
 parche="$PWD/$ensayo/cambio.patch"
 ctx=$(mktemp -d); trap 'rm -rf "$ctx"' EXIT
@@ -14,4 +15,4 @@ for f in $(sed -nE 's#^--- a/([^\t]*).*#\1#p' "$parche"); do
 done
 (cd "$ctx/fuentes" && git init -q . && git apply --ignore-whitespace "$parche" && rm -rf .git)
 cp Dockerfile empaquetar.sh "$ctx/"
-docker build -t "team-f/keycloak:qs-6-$ensayo" "$(cygpath -m "$ctx" 2>/dev/null || echo "$ctx")"
+docker build -t "team-f/keycloak:qs-6-$ensayo" --build-arg BASE="${KC_IMAGE:-$KEYCLOAK_LEGACY_IMAGE}" --build-arg KEYCLOAK_LEGACY_VERSION="$KEYCLOAK_LEGACY_VERSION" "$(cygpath -m "$ctx" 2>/dev/null || echo "$ctx")"

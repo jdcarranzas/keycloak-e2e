@@ -14,6 +14,10 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
  * copia local (volumen kc-build, ver docker/kc-dist/build-dist.sh). Se construye una sola vez
  * con nombre fijo y se reutiliza entre corridas (no se borra al salir la JVM).
  *
+ * <p>La imagen llega por variable de entorno (KC-04): {@code KC_IMAGE} si se define, si no
+ * {@code KEYCLOAK_LEGACY_IMAGE} de {@code versions.env}. Solo la imagen histórica se construye aquí
+ * si falta; cualquier otra la descarga Testcontainers.
+ *
  * <p>Ajustes al contexto de build, hechos en memoria (no se edita ../keycloak):
  * <ul>
  *   <li>Fin de línea LF en Dockerfile y {@code ubi-null.sh}: la copia de Windows los tiene en
@@ -23,8 +27,10 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
  */
 public final class KeycloakImage {
 
-    public static final String NAME = "team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58";
-    public static final String DIST_TAR = "keycloak-999.0.0-SNAPSHOT.tar.gz";
+    private static final String LEGACY = env("KEYCLOAK_LEGACY_IMAGE");
+    public static final String NAME = System.getenv().getOrDefault("KC_IMAGE", "").isBlank()
+            ? LEGACY : System.getenv("KC_IMAGE");
+    public static final String DIST_TAR = "keycloak-" + env("KEYCLOAK_LEGACY_VERSION") + ".tar.gz";
 
     static final String UBI9 =
             "registry.access.redhat.com/ubi9:9.9-1796086884@sha256:d23de56b875028e6e557a45a635792feecae22f74fe7794dba41198cae0cc16b";
@@ -35,6 +41,14 @@ public final class KeycloakImage {
     private static final Path DIST = Path.of(System.getProperty("kc.dist.dir", "/build/out")).resolve(DIST_TAR);
 
     private KeycloakImage() {}
+
+    private static String env(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(name + " no está definida: cargar versions.env (scripts/versions.sh)");
+        }
+        return value;
+    }
 
     public static boolean exists() {
         try {
@@ -47,7 +61,7 @@ public final class KeycloakImage {
 
     /** Devuelve el nombre de la imagen, construyéndola si no existe todavía. */
     public static synchronized String ensureBuilt() {
-        if (exists()) {
+        if (exists() || !NAME.equals(LEGACY)) {
             return NAME;
         }
         if (!Files.isRegularFile(DIST)) {

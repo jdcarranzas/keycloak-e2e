@@ -68,10 +68,10 @@ Requisitos: Docker Desktop y el archivo `.env` (copiado de `.env.example`, con `
 #    o: ./deploy/deploy.ps1 -Environment prod
 
 # 2. Observabilidad
-docker compose --env-file .env -f observability/docker-compose.yml up -d
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 
 # 3. Tráfico nominal (5 req/s durante 10 min; DURACION=30m para más tiempo)
-docker compose --env-file .env -f observability/docker-compose.yml run --rm k6 run /scripts/carga.js
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml run --rm k6 run /scripts/carga.js
 ```
 
 | Interfaz | URL |
@@ -146,11 +146,11 @@ alto en una ventana larga (significancia) **y** en una corta (el problema sigue 
 
 ```bash
 # Caída de la base de datos (RB-01)
-docker compose stop postgres     # esperar ~5-7 min con tráfico corriendo
-docker compose start postgres
+docker compose --env-file ../versions.env --env-file .env stop postgres     # esperar ~5-7 min con tráfico corriendo
+docker compose --env-file ../versions.env --env-file .env start postgres
 
 # Saturación / latencia (RB-02)
-docker compose --env-file .env -f observability/docker-compose.yml run --rm -e PERFIL=estres k6 run /scripts/carga.js
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml run --rm -e PERFIL=estres k6 run /scripts/carga.js
 ```
 
 > En un laboratorio con poco historial, el presupuesto de 30 días se calcula sobre los datos que existan.

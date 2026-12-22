@@ -14,7 +14,7 @@ name: team-f-delivery4
 services:
 
   kc-db:
-    image: postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94
+    image: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}
     cpus: 2
     mem_limit: 1g
     environment:
@@ -29,14 +29,14 @@ services:
       retries: 20
 
   mailpit:
-    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    image: ${MAILPIT_IMAGE:?source scripts/versions.sh}
     ports:
       - "${MAILPIT_PORT:-28025}:8025"
 
   keycloak:
     # Versión bajo prueba: la misma imagen de D2 y D3 (main@d22c7c58). No está en ningún registro:
     # ver "Primera vez" en README.md. KC_IMAGE solo lo cambia QS-6 (imagen derivada).
-    image: ${KC_IMAGE:-team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58}
+    image: ${KC_IMAGE:-${KEYCLOAK_LEGACY_IMAGE:?source scripts/versions.sh}}
     pull_policy: never
     cpus: 2                             # entorno de QS-1 y QS-2 (CLAUDE.md, D-4)
     mem_limit: 2g
@@ -71,7 +71,7 @@ services:
       start_period: 20s
 
   lb:
-    image: haproxy:3.2.26-alpine@sha256:5893840576071e6217cd52ebdcc14f454c6f7a631056fa6f4e0f40d3cac4215b
+    image: ${HAPROXY_IMAGE:?source scripts/versions.sh}@${HAPROXY_DIGEST:?source scripts/versions.sh}
     ports:
       - "${KC_PORT:-28080}:8080"
     volumes:
@@ -89,7 +89,7 @@ services:
 
   k6:
     profiles: ["tools"]
-    image: grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d
+    image: ${K6_IMAGE:?source scripts/versions.sh}@${K6_DIGEST:?source scripts/versions.sh}
     user: root                          # para poder escribir en results/ también en Linux
     environment:
       BASE_URL: http://lb:8080
@@ -100,7 +100,7 @@ services:
 
   zap:
     profiles: ["tools"]
-    image: ghcr.io/zaproxy/zaproxy:2.16.1@sha256:7840969c7c9fead565bf9734b12f49f6886db90b1d35b1f74d79710bbd081dab
+    image: ${ZAP_IMAGE:?source scripts/versions.sh}
     user: root                          # para poder escribir en results/ también en Linux
     volumes:
       - ./results:/zap/wrk

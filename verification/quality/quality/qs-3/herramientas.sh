@@ -11,8 +11,9 @@ FECHA=$(date +%Y%m%d-%H%M%S)
 OUT="results/qs-3/$FECHA-herramientas"
 mkdir -p "$OUT"
 bash scripts/entorno.sh > "$OUT/entorno.txt" || { echo "sistema no desplegado: INCONCLUSO"; exit 3; }
-TRIVY=aquasec/trivy:0.58.1                 # misma versión del laboratorio (E3.3)
-IMAGEN=${KC_IMAGE:-team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58}
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+TRIVY=$TRIVY_IMAGE                                     # misma versión del laboratorio (E3.3)
+IMAGEN=${KC_IMAGE:-$KEYCLOAK_LEGACY_IMAGE}
 
 echo "== DAST: ZAP baseline (pasivo: rastrea y mira respuestas, no ataca)"
 docker compose run --rm zap zap-baseline.py -t http://lb:8080/realms/team-f/account \

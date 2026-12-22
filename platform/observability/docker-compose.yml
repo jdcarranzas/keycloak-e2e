@@ -14,7 +14,7 @@
 # el .env (por defecto la de prod: keycloak-prod-backend). Desde platform/:
 #
 #   terraform -chdir=terraform apply -var-file=environments/prod.tfvars
-#   docker compose --env-file .env -f observability/docker-compose.yml up -d
+#   docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 #
 # Los contenedores se encuentran por alias DNS estables en esa red:
 #   keycloak-1, keycloak-2 (réplicas), keycloak-lb (HAProxy), postgres
@@ -29,7 +29,7 @@ name: keycloak-observability
 
 services:
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: ${PROMETHEUS_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-prometheus
     restart: unless-stopped
     command:
@@ -49,7 +49,7 @@ services:
       - keycloak-backend
 
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    image: ${ALERTMANAGER_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-alertmanager
     restart: unless-stopped
     command:
@@ -63,7 +63,7 @@ services:
       - monitoring
 
   grafana:
-    image: grafana/grafana:11.6.0
+    image: ${GRAFANA_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-grafana
     restart: unless-stopped
     environment:
@@ -86,7 +86,7 @@ services:
       - monitoring
 
   postgres-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    image: ${POSTGRES_EXPORTER_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-postgres-exporter
     restart: unless-stopped
     environment:
@@ -98,7 +98,7 @@ services:
       - keycloak-backend
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ${CADVISOR_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-cadvisor
     restart: unless-stopped
     privileged: true
@@ -119,7 +119,7 @@ services:
 
   # Almacén de logs (consultado desde Grafana con LogQL).
   loki:
-    image: grafana/loki:3.7.4
+    image: ${LOKI_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-loki
     restart: unless-stopped
     command: ["-config.file=/etc/loki/loki.yml"]
@@ -135,7 +135,7 @@ services:
   # managed-by=terraform por la API de Docker y los envía a Loki.
   # El socket de Docker se monta en solo lectura (como ya lo usa cAdvisor).
   alloy:
-    image: grafana/alloy:v1.21.2
+    image: ${ALLOY_IMAGE:?run with --env-file ../versions.env}
     container_name: obs-alloy
     restart: unless-stopped
     command:
@@ -155,7 +155,7 @@ services:
 
   # Generador de carga: no arranca con "up", se ejecuta con "run" (ver README).
   k6:
-    image: grafana/k6:1.3.0
+    image: ${K6_IMAGE:?run with --env-file ../versions.env}
     profiles: ["carga"]
     environment:
       # k6 entra por el balanceador, igual que un usuario real.

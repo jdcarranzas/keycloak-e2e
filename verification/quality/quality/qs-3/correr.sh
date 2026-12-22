@@ -8,6 +8,7 @@
 # El control deja un login exitoso; por eso se vuelve a desplegar antes del ataque (REQ-02).
 # Exit: 0 si las 3 pasan · 1 si alguna falla · 3 si alguna es inconclusa.
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/../.."
 modo=${1:?base | bloqueo}
 estimulo=${2:-ataque}

@@ -19,7 +19,8 @@ if [[ "${1:-}" == "--label" ]]; then LABEL="-$2"; shift 2; fi
 RUN_ID="$(date +%Y%m%d-%H%M%S)${LABEL}"
 OUT="results/$RUN_ID"
 mkdir -p "$OUT"
-KC_IMAGE_USED="${KC_IMAGE:-team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58}"
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+KC_IMAGE_USED="${KC_IMAGE:-$KEYCLOAK_LEGACY_IMAGE}"
 
 {
   echo "corrida=$RUN_ID"

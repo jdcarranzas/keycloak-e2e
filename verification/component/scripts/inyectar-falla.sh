@@ -13,6 +13,7 @@
 # Pasos: aplica la mutación -> muestra el diff -> ejecuta los tests -> REVIERTE con `git checkout` -> verifica
 # que el archivo quedó idéntico a HEAD. Imprime todo en stdout.
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 
 id="$1"; file="$2"; tests="$3"; mutation="$4"; tier="${5:-java}"
 root=$(git rev-parse --show-toplevel)

@@ -28,7 +28,8 @@ for arg in "$@"; do
   esac
 done
 
-KC_IMAGE_BASE=team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+KC_IMAGE_BASE=$KEYCLOAK_LEGACY_IMAGE
 TOTAL=57                     # 51 casos de API (T##) + 6 escenarios de UI (U#)
 BASE_FAILS="T24"             # H-1: dominio de 11 partes aceptado (defecto real, FR-06)
 SCORE=()                     # "ronda|esperado|observado|veredicto"

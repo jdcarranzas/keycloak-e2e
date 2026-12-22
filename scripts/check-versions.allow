@@ -1,0 +1,3 @@
+# <path>|<exact text>  # reason. Each line allows the hits of that text in that file, and nothing else.
+verification/integration/it/src/test/java/team/f/it/req00/Req00KeycloakImageTest.java|assertEquals("999.0.0-SNAPSHOT", version  # REQ-00 assertion on the historical build; assertions are not changed (batch 02, KC-09)
+verification/integration/it/src/test/java/team/f/it/req00/Req00KeycloakImageTest.java|report.add("commit_upstream=d22c7c587818ecf3517c349e9efa199b24623bbe")  # REQ-00 report line of the historical build (batch 02, KC-09)

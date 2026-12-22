@@ -4,6 +4,7 @@
 #   bash verification/component/scripts/verificar-runner.sh [R-1 R-2 ...] > verification/component/results/runner-fallas-inyectadas.txt 2>&1
 # Sin argumentos ejecuta todos los experimentos; con argumentos, solo los indicados.
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 root=$(git rev-parse --show-toplevel)
 KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
 d1="$root/verification/component"; S="$d1/scripts"; M="$S/mutaciones"

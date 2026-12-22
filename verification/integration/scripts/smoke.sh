@@ -6,6 +6,7 @@
 #
 # Exit code: 0 solo si SM-1..SM-3 pasan Y no queda ningún contenedor de Testcontainers vivo.
 set -euo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 export MSYS_NO_PATHCONV=1   # Git Bash: no reescribir /var/run/docker.sock ni rutas del contenedor
 
 cd "$(dirname "$0")/.."

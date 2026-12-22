@@ -16,7 +16,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 EXP="${1:?uso: experimento.sh E1.1|E1.2|E1.3|E2.1|E2.2a|E2.2b|E2.3}"
-BASE_IMAGE=team-f/keycloak:999.0.0-SNAPSHOT-d22c7c58
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
+BASE_IMAGE=$KEYCLOAK_LEGACY_IMAGE
 RC() { docker compose --profile tests run --rm -T --entrypoint python system-tests ../scripts/realm_config.py "$@" 2>&1 | grep -v '^ Container '; }
 suite() { bash scripts/run-system-tests.sh --label "$EXP" "$@"; }
 redeploy() { docker compose up -d --wait 2>&1 | grep -v '^ Container ' ; }
@@ -40,7 +41,7 @@ case "$EXP" in
     diff experiments/e1.2/Organizations.orig.java experiments/e1.2/Organizations.java | tee experiments/e1.2/mutacion.diff
     rm experiments/e1.2/Organizations.orig.java
     [[ $(grep -c '^>' experiments/e1.2/mutacion.diff) -eq 1 ]] || { echo "la mutación no aplicó"; exit 9; }
-    docker build -q -t "$BASE_IMAGE-E1.2" --build-arg BASE="$BASE_IMAGE" experiments/e1.2 || exit 9
+    docker build -q -t "$BASE_IMAGE-E1.2" --build-arg BASE="$BASE_IMAGE" --build-arg KEYCLOAK_LEGACY_VERSION="$KEYCLOAK_LEGACY_VERSION" experiments/e1.2 || exit 9
     rm experiments/e1.2/Organizations.java
     log "desplegar la versión nueva"
     KC_IMAGE="$BASE_IMAGE-E1.2" docker compose up -d --wait keycloak 2>&1 | grep -v '^ Container '

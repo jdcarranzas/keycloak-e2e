@@ -70,7 +70,7 @@ $P = "keycloak-$Ambiente"
 $lb = "$P-lb"
 $statsPort = if ($Ambiente -eq "prod") { 8405 } else { 8404 }
 $prometheus = "http://localhost:9090"
-$compose = @("compose", "--env-file", (Join-Path $repoRoot ".env"), "-f", (Join-Path $repoRoot "observability/docker-compose.yml"))
+$compose = @("compose", "--env-file", (Join-Path $repoRoot "../versions.env"), "--env-file", (Join-Path $repoRoot ".env"), "-f", (Join-Path $repoRoot "observability/docker-compose.yml"))
 $registro = Join-Path $PSScriptRoot ("registro-{0:yyyyMMdd}.log" -f (Get-Date))
 $cpuFile = Join-Path $PSScriptRoot ".cpus-$Ambiente.json"
 

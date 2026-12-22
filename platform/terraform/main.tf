@@ -23,7 +23,7 @@ module "database" {
 
   name_prefix  = local.name_prefix
   network_name = module.network.backend_network_name
-  image        = var.postgres_image
+  image        = local.postgres_image
   db_name      = var.db_name
   db_user      = var.db_user
   db_password  = var.db_password
@@ -39,6 +39,7 @@ module "keycloak" {
   image                = var.keycloak_image
   build_from_source    = var.keycloak_build_from_source
   build_context        = "${local.repo_root}/image"
+  build_args           = { KEYCLOAK_IMAGE = local.versions["KEYCLOAK_IMAGE"] }
   backend_network_name = module.network.backend_network_name
   replicas             = var.keycloak_replicas
 
@@ -60,7 +61,7 @@ module "loadbalancer" {
   source = "./modules/loadbalancer"
 
   name_prefix           = local.name_prefix
-  image                 = var.lb_image
+  image                 = local.lb_image
   frontend_network_name = module.network.frontend_network_name
   backend_network_name  = module.network.backend_network_name
   backend_servers       = module.keycloak.replica_hosts

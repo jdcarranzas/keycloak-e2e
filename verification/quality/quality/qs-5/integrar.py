@@ -16,6 +16,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import os
+import pathlib
+
+# versions.env (KC-04): docker compose interpola las imágenes desde ahí.
+_root = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+for _line in (_root / "versions.env").read_text(encoding="utf-8").splitlines():
+    if "=" in _line and _line[:1].isupper():
+        os.environ.setdefault(*_line.split("=", 1))
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")

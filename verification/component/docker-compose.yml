@@ -15,7 +15,7 @@ name: team-f-delivery1
 
 services:
   kc-db:
-    image: postgres:17.6-alpine
+    image: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}
     environment:
       POSTGRES_DB: ${KC_DB_NAME:-keycloak}
       POSTGRES_USER: ${KC_DB_USER:-keycloak}
@@ -42,7 +42,7 @@ services:
   # que la copia local; ver results/changelog-diff-imagen-vs-local.txt). Arranca Keycloak en modo
   # "export" (inicializa la BD, migra y termina) en lugar de dejar un servidor corriendo.
   kc-schema:
-    image: quay.io/keycloak/keycloak:26.8.0
+    image: ${KEYCLOAK_IMAGE:?source scripts/versions.sh}
     profiles: ["setup"]
     environment:
       KC_DB: postgres
@@ -59,7 +59,7 @@ services:
 
   # Verificación del catálogo de PostgreSQL contra las restricciones de los changelogs locales.
   schema-check:
-    image: postgres:17.6-alpine
+    image: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}
     profiles: ["tests"]
     environment:
       PGHOST: kc-db
@@ -74,7 +74,7 @@ services:
         condition: service_healthy
 
   sql-tests:
-    image: postgres:17.6-alpine
+    image: ${POSTGRES_VERIFICATION_IMAGE:?source scripts/versions.sh}
     profiles: ["tests"]
     environment:
       PGHOST: kc-db

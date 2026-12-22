@@ -6,6 +6,7 @@
 #
 #   bash scripts/req07-req09-corridas.sh
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/.."
 log=results/req07-req09-corridas.txt
 echo "== corridas REQ-07/08/09 $(date -Iseconds)" | tee -a "$log"

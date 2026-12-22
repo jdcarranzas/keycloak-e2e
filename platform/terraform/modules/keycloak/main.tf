@@ -40,6 +40,7 @@ resource "docker_image" "keycloak" {
     content {
       context    = var.build_context
       dockerfile = "Dockerfile"
+      build_args = var.build_args
       tag        = [var.image]
     }
   }
@@ -47,6 +48,7 @@ resource "docker_image" "keycloak" {
   # Si cambia el Dockerfile, Terraform vuelve a construir la imagen.
   triggers = var.build_from_source ? {
     dockerfile_sha1 = filesha1("${var.build_context}/Dockerfile")
+    build_args_sha1 = sha1(jsonencode(var.build_args))
   } : {}
 }
 

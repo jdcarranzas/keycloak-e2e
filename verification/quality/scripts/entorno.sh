@@ -2,6 +2,7 @@
 # Describe el entorno de una corrida (PDF §3.3). Lee lo que REALMENTE está corriendo, no lo configurado.
 #   bash scripts/entorno.sh > results/qs-N/<fecha>/entorno.txt
 set -euo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/.."
 
 ids=$(docker compose ps -q)

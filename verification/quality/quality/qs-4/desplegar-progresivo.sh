@@ -3,6 +3,7 @@
 #   bash quality/qs-4/desplegar-progresivo.sh deploy/overlays/<cambio>.yml [overlays de otras tácticas]
 # Por cada instancia vieja: arranca una nueva con el cambio, espera a que esté sana y retira la vieja.
 set -euo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/../.."
 cambio=${1:?uso: desplegar-progresivo.sh <overlay con el cambio>}
 antes=(docker compose -f docker-compose.yml -f deploy/overlays/qs-4-replicas.yml)

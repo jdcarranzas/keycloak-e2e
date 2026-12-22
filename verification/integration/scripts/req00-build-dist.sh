@@ -7,6 +7,7 @@
 #     volúmenes) o en las unidades C: / D: del host.
 # Salidas: results/req-00/build-dist.log (log completo) y results/req-00/build-dist-monitor.tsv.
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 

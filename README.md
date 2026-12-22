@@ -21,7 +21,8 @@ flowchart LR
 |---|---|
 | `platform/` | Image, Terraform (network, database, Keycloak replicas, load balancer), OPA policies, observability stack, deployment scripts, runbooks, Pre-Mortem and GameDay logs |
 | `verification/` | Test suites at four levels, with their requirements, design notes and evidence summaries |
-| `scripts/` | `fetch-keycloak.sh` (Keycloak sources on demand) and repository checks |
+| `versions.env` | The single source of versions and digests (ADR-0001) |
+| `scripts/` | `fetch-keycloak.sh` (Keycloak sources on demand), version loaders and repository checks |
 | `docs/` | Provenance of every imported file, user stories, ADRs |
 
 ## Why
@@ -35,9 +36,12 @@ This repository joins them so that what is tested is what is deployed, with one 
 Requirements: Docker, Terraform, `just`, Git Bash or Linux, PowerShell 7 for the operation scripts.
 
 ```bash
-# Platform, quick local stack (from platform/)
+# Platform, quick local stack (from platform/); every version comes from versions.env
 cp .env.example .env            # then set the passwords
-docker compose up -d --build
+docker compose --env-file ../versions.env --env-file .env up -d --build
+
+# Verification suites load versions.env themselves; for a manual docker compose, first:
+. scripts/versions.sh
 
 # Verification suites that compile or patch Keycloak need its sources first
 scripts/fetch-keycloak.sh d22c7c587818ecf3517c349e9efa199b24623bbe .

@@ -16,6 +16,7 @@
 param(
   [Parameter(Mandatory)][ValidateSet("limites", "romper", "correo", "contrato", "flujo", "todo")][string]$Ejemplo
 )
+. (Join-Path (git rev-parse --show-toplevel) "scripts/versions.ps1")   # versions.env (KC-04)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Set-Location (Split-Path $PSScriptRoot -Parent)
 

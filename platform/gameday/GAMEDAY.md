@@ -12,9 +12,9 @@ Todos los comandos son de PowerShell 7 (`pwsh`), desde la carpeta `platform/`.
 ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/devops-grupo-3:sha-<último main> -StateDir C:/terraform-state/devops-grupo-3
 
 # 2. Telemetría limpia (borra el historial de pruebas anteriores)
-docker compose --env-file .env -f observability/docker-compose.yml down
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml down
 docker volume rm keycloak-observability_promdata
-docker compose --env-file .env -f observability/docker-compose.yml up -d
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 
 # 3. Tráfico nominal toda la noche: los SLIs de 30 días quedan con historia suficiente
 #    para que una falla en vivo consuma presupuesto de forma proporcional, no de golpe.

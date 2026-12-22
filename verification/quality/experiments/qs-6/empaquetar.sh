@@ -12,7 +12,7 @@ for modulo in $(find . -path '*/src/main/*' -type f | sed -E 's#^\./(.*)/src/mai
     core|services|server-spi|server-spi-private) nombre=$modulo ;;
     *) echo "módulo sin jar conocido: $modulo" >&2; exit 1 ;;
   esac
-  jar=/kc/main/org.keycloak.keycloak-$nombre-999.0.0-SNAPSHOT.jar
+  jar=/kc/main/org.keycloak.keycloak-$nombre-${KEYCLOAK_LEGACY_VERSION:?}.jar
   for f in $(cd "$modulo/src/main" && find . -name '*.java' | sed -E 's#^\./java/##; s#\.java$##'); do
     (cd /out && jar uf "$jar" "$f.class" $(ls "$f"\$*.class 2>/dev/null || true))
   done

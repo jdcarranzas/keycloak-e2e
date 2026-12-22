@@ -9,6 +9,7 @@
 # Deja results/s2-consumidor/<corrida>[-<experimento>]/ con vitest.log, vitest.json y veredictos.txt.
 # Exit: el de vitest (0 solo si todos los tests pasan). Sin `|| true`.
 set -euo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 

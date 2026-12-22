@@ -6,6 +6,7 @@
 # Variables: VUS, REPETICIONES (3), DURACION_S (60), CALENTAMIENTO_S (30), USUARIOS (1000, lo que hay en el realm).
 # Exit: 0 PASS · 1 FAIL · 3 INCONCLUSO.
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/../.."
 escenario=${1:?qs-1 | qs-2}
 etiqueta=${2:?nombre de la corrida}

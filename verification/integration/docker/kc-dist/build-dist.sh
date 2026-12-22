@@ -12,8 +12,8 @@ set -euo pipefail
 SRC=/src/keycloak
 WORK=/build/keycloak
 OUT=/build/out
-COMMIT=d22c7c587818ecf3517c349e9efa199b24623bbe
-TAR=keycloak-999.0.0-SNAPSHOT.tar.gz
+COMMIT="${KEYCLOAK_LEGACY_COMMIT:?versions.env}"   # versions.env, via docker-compose.yml
+TAR="keycloak-${KEYCLOAK_LEGACY_VERSION:?versions.env}.tar.gz"
 
 ts() { date -Is; }
 step() { echo; echo "### $(ts) $*"; }
@@ -113,7 +113,7 @@ cp -f "quarkus/dist/target/$TAR" "$OUT/$TAR"
 ls -l "$OUT/$TAR"
 sha256sum "$OUT/$TAR" | tee "$OUT/$TAR.sha256"
 tar -tzf "$OUT/$TAR" | grep -E '/bin/kc\.sh$|/version\.txt$|/lib/quarkus-run\.jar$' || { echo "ERROR: faltan archivos clave en el tar"; exit 5; }
-tar -xzOf "$OUT/$TAR" "keycloak-999.0.0-SNAPSHOT/version.txt" | sed 's/^/version.txt: /'
+tar -xzOf "$OUT/$TAR" "keycloak-${KEYCLOAK_LEGACY_VERSION}/version.txt" | sed 's/^/version.txt: /'
 
 # Node/pnpm: los descarga frontend-maven-plugin desde la red durante el build de js/.
 step "Node/pnpm usados por el build de js/ (frontend-maven-plugin)"

@@ -31,8 +31,8 @@ Requisitos: Docker Desktop (o Docker Engine + plugin Compose).
 
 ```bash
 cp .env.example .env          # ajustar las contraseñas
-docker compose up -d --build  # levanta todo el sistema
-docker compose ps             # ambos servicios deben quedar "healthy"
+docker compose --env-file ../versions.env --env-file .env up -d --build  # levanta todo el sistema
+docker compose --env-file ../versions.env --env-file .env ps             # ambos servicios deben quedar "healthy"
 ```
 
 - Consola de administración: <http://localhost:8080> (usuario/clave definidos en `.env`)
@@ -42,10 +42,10 @@ docker compose ps             # ambos servicios deben quedar "healthy"
 ### Observabilidad (Entregable 3)
 
 ```bash
-docker compose --env-file .env -f observability/docker-compose.yml up -d   # Prometheus, Grafana, Alertmanager...
-docker compose --env-file .env -f observability/docker-compose.yml run --rm k6 run /scripts/carga.js  # tráfico
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d   # Prometheus, Grafana, Alertmanager...
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml run --rm k6 run /scripts/carga.js  # tráfico
 ```
 
 - Grafana: <http://localhost:3000> · Prometheus: <http://localhost:9090> · Alertmanager: <http://localhost:9093>
 
-Detener: `docker compose down` · Detener y borrar datos: `docker compose down -v`
+Detener: `docker compose --env-file ../versions.env --env-file .env down` · Detener y borrar datos: `docker compose --env-file ../versions.env --env-file .env down -v`

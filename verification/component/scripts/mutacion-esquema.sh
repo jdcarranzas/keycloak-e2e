@@ -7,6 +7,7 @@
 #   bash verification/component/scripts/mutacion-esquema.sh [aceptados] > verification/component/results/mutacion-esquema.txt 2>&1
 #   (sin argumento: mutantes que quitan/relajan restricciones; "aceptados": mutantes sobre-restrictivos, REQ-08)
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(git rev-parse --show-toplevel)/verification/component"
 
 psqlx() { docker compose exec -T kc-db psql -X -q -v ON_ERROR_STOP=1 -U keycloak -d keycloak -c "$1" 2>&1; }

@@ -16,7 +16,7 @@ Todo debe salir en `[OK]`. Las variables se pierden al cerrar la ventana o reini
 ```powershell
 # Docker Desktop debe estar abierto ("Engine running")
 ./deploy/deploy.ps1 -Environment prod -Image $env:KC_IMAGE -StateDir $env:TF_STATE_DIR
-docker compose --env-file .env -f observability/docker-compose.yml up -d
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 ./gameday/gameday.ps1 -Accion carga -Duracion 2h
 ./gameday/gameday.ps1 -Accion estado          # 2 réplicas UP, 5xx 0 %, sin alertas
 ```
@@ -126,11 +126,11 @@ Borra **métricas (Prometheus) y logs (Loki)** para empezar desde 0. No toca Key
 ./gameday/gameday.ps1 -Accion detener-carga
 
 # 2. Bajar la pila de observabilidad y borrar el historial
-docker compose --env-file .env -f observability/docker-compose.yml down
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml down
 docker volume rm keycloak-observability_promdata keycloak-observability_lokidata
 
 # 3. Levantarla de nuevo y relanzar la carga
-docker compose --env-file .env -f observability/docker-compose.yml up -d
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 ./gameday/gameday.ps1 -Accion carga -Duracion 14h
 ```
 
@@ -142,7 +142,7 @@ docker ps -a --filter volume=keycloak-observability_promdata --filter volume=key
 
 docker rm -f obs-prometheus obs-loki
 docker volume rm keycloak-observability_promdata keycloak-observability_lokidata
-docker compose --env-file .env -f observability/docker-compose.yml up -d
+docker compose --env-file ../versions.env --env-file .env -f observability/docker-compose.yml up -d
 ./gameday/gameday.ps1 -Accion carga -Duracion 14h
 ```
 

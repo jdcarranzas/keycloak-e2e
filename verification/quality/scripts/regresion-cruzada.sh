@@ -10,6 +10,7 @@
 # QS-5 y QS-6 no se rehacen: se comprueba que la segunda verificación sigue pasando (REQ-04, tarea 3).
 # Deja la fila en results/regresion-cruzada/<fecha>-<fila>.txt. Exit: el peor de la fila (3 > 1 > 0).
 set -uo pipefail
+. "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 cd "$(dirname "$0")/.."
 fila=${1:?nombre de la fila}
 shift

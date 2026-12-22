@@ -19,6 +19,12 @@ variable "build_context" {
   type        = string
 }
 
+variable "build_args" {
+  description = "Argumentos de build del Dockerfile (KEYCLOAK_IMAGE de versions.env)."
+  type        = map(string)
+  default     = {}
+}
+
 variable "backend_network_name" {
   description = "Red backend interna: PostgreSQL, balanceador y réplicas."
   type        = string

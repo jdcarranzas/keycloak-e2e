@@ -45,6 +45,7 @@ param(
   [string]$Experiment = "",
   [string]$ExperimentSuite = ""
 )
+. (Join-Path (git rev-parse --show-toplevel) "scripts/versions.ps1")   # versions.env (KC-04)
 
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
