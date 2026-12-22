@@ -29,9 +29,9 @@ groups:
       - alert: KeycloakDisponibilidadBurnRateAlto
         expr: |
           (
-              keycloak:sli_disponibilidad:error_ratio_rate1h > (14.4 * 0.005)
+              keycloak:sli_disponibilidad:error_ratio_rate1h > (144 * 0.005)
             and
-              keycloak:sli_disponibilidad:error_ratio_rate5m > (14.4 * 0.005)
+              keycloak:sli_disponibilidad:error_ratio_rate5m > (144 * 0.005)
           )
           or
           (
@@ -204,14 +204,14 @@ groups:
               sum(rate(haproxy_frontend_http_responses_total{proxy="fe_keycloak", code="5xx"}[1h]))
             /
               sum(rate(haproxy_frontend_http_responses_total{proxy="fe_keycloak"}[1h]))
-            > (14.4 * 0.005)
+            > (144 * 0.005)
           )
           and
           (
               sum(rate(haproxy_frontend_http_responses_total{proxy="fe_keycloak", code="5xx"}[5m]))
             /
               sum(rate(haproxy_frontend_http_responses_total{proxy="fe_keycloak"}[5m]))
-            > (14.4 * 0.005)
+            > (144 * 0.005)
           )
         for: 2m
         labels:
