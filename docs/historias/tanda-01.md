@@ -1,6 +1,7 @@
 # Tanda 01 · Un repo, una versión y un CI
 
-**Estado:** aprobada (2026-12-21). Las decisiones D1–D6 están cerradas, abajo.
+**Estado:** KC-01 a KC-06 hechas (PRs #1 a #6, 2026-12-22). KC-07 espera CS-09 (`infra.yml` en `ci-standard` v1.2.0).
+Las decisiones D1–D6 están cerradas, abajo.
 
 **Objetivo de la tanda:** al cerrarla, existe un repo `keycloak-e2e` con la plataforma y la verificación importadas, sin el código
 de Keycloak ni las corridas viejas; una sola fuente de versiones; y el `ci.yml` corto que llama a `ci-standard` con
@@ -26,18 +27,20 @@ Orden obligatorio: KC-01 → KC-02 → KC-03 → KC-04 → KC-05 → KC-06 → K
 **Como** dueño del portafolio, **quiero** un repo nuevo que parta de la plataforma, **para** consolidar sin tocar lo que se entregó.
 
 **Criterios de aceptación**
-- [ ] `git init` en `keycloak-e2e/`; `.gitignore` incluye `/devops-grupo-3/` y `/team-f-sq-2026/`. Los dos originales quedan igual.
-- [ ] `platform/` sale de `git archive b991b3f`, reorganizada según `CLAUDE.md`; rutas de compose, Terraform, scripts y docs
+- [x] `git init` en `keycloak-e2e/`; `.gitignore` incluye `/devops-grupo-3/` y `/team-f-sq-2026/`. Los dos originales quedan igual.
+- [x] `platform/` sale de `git archive b991b3f`, reorganizada según `CLAUDE.md`; rutas de compose, Terraform, scripts y docs
       actualizadas.
-- [ ] `gameday/registro-20261107.log` (el GameDay real) se importa desde la copia de trabajo: **hoy no está en ningún commit**.
+- [x] `gameday/registro-20261107.log` (el GameDay real) se importa desde la copia de trabajo: **hoy no está en ningún commit**.
       También el cambio local de `registro-20261106.log`.
-- [ ] `docs/PROCEDENCIA.md`: commit y fecha de cada origen y qué se dejó por fuera, sin nombres ni cuentas de terceros (D5).
-- [ ] **La limpieza de nombres (D5) se hace antes del primer commit de la importación**, también en nombres de archivo y enlaces. Lo que
+- [x] `docs/PROCEDENCIA.md`: commit y fecha de cada origen y qué se dejó por fuera, sin nombres ni cuentas de terceros (D5).
+- [x] **La limpieza de nombres (D5) se hace antes del primer commit de la importación**, también en nombres de archivo y enlaces. Lo que
       entra al historial ya no sale con un commit posterior.
-- [ ] `terraform validate`, `conftest verify`, `promtool test rules` y `docker compose config` dan lo mismo que en el origen.
-- [ ] `.gitattributes` con `* text=auto eol=lf` y binarios marcados.
+- [x] `terraform validate`, `conftest verify`, `promtool test rules` y `docker compose config` dan lo mismo que en el origen.
+- [x] `.gitattributes` con `* text=auto eol=lf` y binarios marcados.
 
 **Fuera de alcance:** cambiar recursos, reglas o alertas. **Depende de:** —.
+
+**Cierre:** PR #1.
 
 ---
 
@@ -46,20 +49,22 @@ Orden obligatorio: KC-01 → KC-02 → KC-03 → KC-04 → KC-05 → KC-06 → K
 **Como** desarrollador, **quiero** solo lo que escribió el equipo, **para** que el repo se pueda clonar y leer.
 
 **Criterios de aceptación**
-- [ ] `verification/{component,integration,system,quality}/` salen de `git archive 557d70f2` de `delivery1..4`.
-- [ ] No entran: `keycloak/`, `results/`, `evidence/_obsoleto/`, enunciados y laboratorios del curso, `.serena/`, `~$*.pptx`, el
+- [x] `verification/{component,integration,system,quality}/` salen de `git archive 557d70f2` de `delivery1..4`.
+- [x] No entran: `keycloak/`, `results/`, `evidence/_obsoleto/`, enunciados y laboratorios del curso, `.serena/`, `~$*.pptx`, el
       video ni los activos de la universidad.
-- [ ] `component/patches/keycloak-tests.patch` contiene el diff `0237b211..557d70f2` sobre `keycloak/` (9 archivos). Se revisa si
+- [x] `component/patches/keycloak-tests.patch` contiene el diff `0237b211..557d70f2` sobre `keycloak/` (9 archivos). Se revisa si
       el cambio de `openapi.json` es propio o generado; si es generado, sale.
-- [ ] `scripts/fetch-keycloak.sh <commit>` descarga solo las rutas necesarias a una carpeta ignorada y aplica el parche. Lo usan D1,
+- [x] `scripts/fetch-keycloak.sh <commit>` descarga solo las rutas necesarias a una carpeta ignorada y aplica el parche. Lo usan D1,
       el lado consumidor de D2, el experimento E1.2 de D3 y QS-6 de D4.
-- [ ] **La limpieza de nombres (D5) se hace antes del primer commit de la importación**, también en nombres de archivo y enlaces. Lo que
+- [x] **La limpieza de nombres (D5) se hace antes del primer commit de la importación**, también en nombres de archivo y enlaces. Lo que
       entra al historial ya no sale con un commit posterior.
-- [ ] Ninguna ruta `../keycloak`, `../delivery` ni `/delivery` queda en scripts ni compose (chequeo en `just check`).
-- [ ] `docs/PROCEDENCIA.md` lista las corridas citadas en `evidence/`. No se suben: se quedan en el origen, porque trazas y logs
+- [x] Ninguna ruta `../keycloak`, `../delivery` ni `/delivery` queda en scripts ni compose (chequeo en `just check`).
+- [x] `docs/PROCEDENCIA.md` lista las corridas citadas en `evidence/`. No se suben: se quedan en el origen, porque trazas y logs
       pueden traer tokens, rutas locales o nombres. Publicar alguna es una decisión aparte de Juan.
 
 **Fuera de alcance:** correr las suites contra otra versión (tanda 02). **Depende de:** KC-01.
+
+**Cierre:** PR #2. El parche tiene 8 archivos: `openapi.json` es generado y quedó fuera. Las suites no se corrieron (tanda 02).
 
 ---
 
@@ -68,19 +73,21 @@ Orden obligatorio: KC-01 → KC-02 → KC-03 → KC-04 → KC-05 → KC-06 → K
 **Como** visitante, **quiero** entender en un minuto qué es, quién lo hizo y cómo correrlo, **para** confiar en lo que veo.
 
 **Criterios de aceptación**
-- [ ] `README.md` en inglés: **What it is · Why · How to run · How it's tested · Project status**, con el diagrama de punta a punta.
-- [ ] Sección *My role* según D5: proyectos de curso en equipo, mayor parte de Juan. Los escenarios de rendimiento, escalabilidad y
+- [x] `README.md` en inglés: **What it is · Why · How to run · How it's tested · Project status**, con el diagrama de punta a punta.
+- [x] Sección *My role* según D5: proyectos de curso en equipo, mayor parte de Juan. Los escenarios de rendimiento, escalabilidad y
       seguridad (QS-1 a QS-3) se señalan como hechos por compañeros, sin nombrarlos.
-- [ ] Cero nombres, correos o cuentas de terceros en archivos, nombres de archivo y **todo el historial**. Búsqueda con una
+- [x] Cero nombres, correos o cuentas de terceros en archivos, nombres de archivo y **todo el historial**. Búsqueda con una
       lista que **no se versiona**; el PR reporta solo el conteo. Los documentos se redactan por rol ("integrante A").
-- [ ] `NOTICE` para lo derivado de Keycloak (Apache-2.0). **Sin `LICENSE` propia:** no se puede licenciar código de otros sin su
+- [x] `NOTICE` para lo derivado de Keycloak (Apache-2.0). **Sin `LICENSE` propia:** no se puede licenciar código de otros sin su
       acuerdo; se anota en el README.
-- [ ] gitleaks sin hallazgos en **todo el historial** del repo nuevo. Las credenciales de prueba se permiten una por una, con motivo.
-- [ ] Ningún archivo versionado > 5 MB.
-- [ ] `.trivyignore`: la excepción de CVE-2026-114406 tenía revisión el **2026-11-11** y está vencida. Se elimina, o se renueva con
+- [x] gitleaks sin hallazgos en **todo el historial** del repo nuevo. Las credenciales de prueba se permiten una por una, con motivo.
+- [x] Ningún archivo versionado > 5 MB.
+- [x] `.trivyignore`: la excepción de CVE-2026-114406 tenía revisión el **2026-11-11** y está vencida. Se elimina, o se renueva con
       nueva evidencia y fecha.
 
 **Depende de:** KC-02.
+
+**Cierre:** PR #3. CVE-2026-114406 renovada con evidencia, revisión 2027-01-21.
 
 ---
 
@@ -90,14 +97,17 @@ Orden obligatorio: KC-01 → KC-02 → KC-03 → KC-04 → KC-05 → KC-06 → K
 separen.
 
 **Criterios de aceptación**
-- [ ] `versions.env` con versión y digest de Keycloak, PostgreSQL, HAProxy, Mailpit, Toxiproxy, k6, ZAP, Trivy y observabilidad.
-- [ ] Lo leen el `Dockerfile`, los compose, Terraform, `KeycloakImage.java` y los scripts. Un chequeo falla si aparece otra versión
+- [x] `versions.env` con versión y digest de Keycloak, PostgreSQL, HAProxy, Mailpit, Toxiproxy, k6, ZAP, Trivy y observabilidad.
+- [x] Lo leen el `Dockerfile`, los compose, Terraform, `KeycloakImage.java` y los scripts. Un chequeo falla si aparece otra versión
       escrita a mano.
-- [ ] `KeycloakImage.java` recibe la imagen por variable de entorno (hoy es una constante y la compila si falta).
-- [ ] Bases del `Dockerfile` fijadas por digest (hoy, solo por tag).
-- [ ] ADR-0001: Keycloak `26.8.0` en todo el repo y qué pasa con las cifras de `d22c7c58` (D3).
+- [x] `KeycloakImage.java` recibe la imagen por variable de entorno (hoy es una constante y la compila si falta).
+- [x] Bases del `Dockerfile` fijadas por digest (hoy, solo por tag).
+- [x] ADR-0001: Keycloak `26.8.0` en todo el repo y qué pasa con las cifras de `d22c7c58` (D3).
 
 **Depende de:** KC-03.
+
+**Cierre:** PR #4. Las suites siguen en el build histórico (`KEYCLOAK_LEGACY_*`) hasta la tanda 02 (ADR-0001, transición). Las
+imágenes de la plataforma quedan solo con tag para no reemplazar contenedores desplegados.
 
 ---
 
@@ -106,14 +116,17 @@ separen.
 **Como** desarrollador, **quiero** un solo comando, **para** saber si rompí algo sin recordar diez herramientas.
 
 **Criterios de aceptación**
-- [ ] `just check` corre las etapas 1–6 en Windows y Linux; las herramientas van en contenedores con versión fija.
-- [ ] `format`: `terraform fmt`, ruff, Spotless o equivalente para Java, Prettier para JS. Un commit mecánico en
+- [x] `just check` corre las etapas 1–6 en Windows y Linux; las herramientas van en contenedores con versión fija.
+- [x] `format`: `terraform fmt`, ruff, Spotless o equivalente para Java, Prettier para JS. Un commit mecánico en
       `.git-blame-ignore-revs`.
-- [ ] `lint`: hadolint, yamllint, TFLint, Checkov, shellcheck, PSScriptAnalyzer, ruff.
-- [ ] `types`: `terraform validate`, compilación de los tests Java, pyright básico.
-- [ ] Nada se silencia en bloque: cada excepción lleva motivo.
+- [x] `lint`: hadolint, yamllint, TFLint, Checkov, shellcheck, PSScriptAnalyzer, ruff.
+- [x] `types`: `terraform validate`, compilación de los tests Java, pyright básico.
+- [x] Nada se silencia en bloque: cada excepción lleva motivo.
 
 **Depende de:** KC-04.
+
+**Cierre:** PR #5 (merge commit, para conservar el commit mecánico `e05b64b`). `component/tests/java` no se formatea: es copia
+idéntica de lo que aplica el parche.
 
 ---
 
@@ -122,14 +135,17 @@ separen.
 **Como** revisor, **quiero** una red rápida que no dependa del hardware, **para** exigirla en cada PR.
 
 **Criterios de aceptación**
-- [ ] `test`: `conftest verify`, `promtool test rules` y contrato consumidor de D2, con salida JUnit para que `metrics` los cuente.
-- [ ] Cada una de las 10 alertas tiene al menos un caso que la dispara. Hoy no aparecen en las pruebas
+- [x] `test`: `conftest verify`, `promtool test rules` y contrato consumidor de D2, con salida JUnit para que `metrics` los cuente.
+- [x] Cada una de las 10 alertas tiene al menos un caso que la dispara. Hoy no aparecen en las pruebas
       `KeycloakDisponibilidadBurnRateLento`, `KeycloakLatenciaBurnRateLento` ni `KeycloakPresupuestoErrorAgotado`.
-- [ ] `regression`: `terraform plan` de dev y prod contra las políticas OPA, `amtool`, Loki, Alloy y JSON del dashboard.
-- [ ] Prueba negativa: un plan con un puerto publicado de más y una regla rota hacen fallar el comando.
-- [ ] Escribe `metrics.extra.json` con políticas, alertas y casos por nivel.
+- [x] `regression`: `terraform plan` de dev y prod contra las políticas OPA, `amtool`, Loki, Alloy y JSON del dashboard.
+- [x] Prueba negativa: un plan con un puerto publicado de más y una regla rota hacen fallar el comando.
+- [x] Escribe `metrics.extra.json` con políticas, alertas y casos por nivel.
 
 **Depende de:** KC-05.
+
+**Cierre:** PR #6. H-8 (C-T de D2) es fallo esperado estricto. "Casos por nivel" se leyó como los niveles de esta red; los
+de D1–D4 llegan en la tanda 02. Linux sin root verificado aquí.
 
 ---
 
