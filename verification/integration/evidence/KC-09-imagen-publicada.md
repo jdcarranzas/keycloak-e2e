@@ -35,7 +35,7 @@ Ninguno de los dos está marcado como esperado: esperan la decisión de Juan (R7
 
 ## Smoke de PR
 
-11 casos sin FAIL conocidos: D1, D2, D3, D5, D6, D10, D11, D15, M1, M4 y M5. Tardó 83 s en local. Con `E1.2` inyectado falla D3 (exit 1).
+11 casos sin FAIL conocidos: D1, D2, D3, D5, D6, D10, D11, D15, M1, M4 y M5. Tardó 83 s en local y 3 min 25 s en GitHub (el job completo, con la construcción de la imagen). Con `E1.2` inyectado falla D3 (exit 1).
 Una corrida cortada con 4 contenedores vivos terminó en exit 2 y no dejó nada.
 
 ## Caso por caso
