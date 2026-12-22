@@ -9,7 +9,7 @@
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 export MSYS_NO_PATHCONV=1
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 LIMIT_S=${LIMIT_S:-3600}
 MIN_FREE_GB=${MIN_FREE_GB:-20}
@@ -35,6 +35,7 @@ PID=$!
 
 free_gb_host() { df -BG "$1" 2>/dev/null | awk 'NR==2{gsub("G","",$4); print $4}'; }
 reason=""
+# shellcheck disable=SC2034 # kept as a placeholder column of the report
 peak_mem=""
 while kill -0 "$PID" 2>/dev/null; do
   sleep 30

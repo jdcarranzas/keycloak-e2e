@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """QS-3: costo de la táctica para los usuarios legítimos. Mide; no es el veredicto de QS-3.
 
     python quality/qs-3/costo.py <carpeta>

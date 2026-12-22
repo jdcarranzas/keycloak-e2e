@@ -1,3 +1,7 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportArgumentType: values come from parsed files (XML attributes, JSON) or library stubs stricter than the runtime (python-pptx sizes, selenium Service).
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportArgumentType=false, reportOptionalMemberAccess=false
 """REQ-07 · Resume un mutations.xml de PIT por clase, separando métodos dentro y fuera del alcance.
 Uso: python -I verification/component/scripts/pit-resumen.py <mutations.xml>"""
 import sys, collections, xml.etree.ElementTree as ET

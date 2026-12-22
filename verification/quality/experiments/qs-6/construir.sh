@@ -10,6 +10,7 @@ parche="$PWD/$ensayo/cambio.patch"
 ctx=$(mktemp -d); trap 'rm -rf "$ctx"' EXIT
 mkdir "$ctx/fuentes"
 # Copia solo los archivos que el parche modifica (los nuevos los crea el propio parche)
+# shellcheck disable=SC2013 # paths in the patch have no spaces
 for f in $(sed -nE 's#^--- a/([^\t]*).*#\1#p' "$parche"); do
   mkdir -p "$ctx/fuentes/$(dirname "$f")"; cp "${KEYCLOAK_SRC:-../../../../.keycloak/src}/$f" "$ctx/fuentes/$f"
 done

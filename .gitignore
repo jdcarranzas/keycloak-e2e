@@ -45,3 +45,4 @@ node_modules/
 
 # Suite outputs (runs are not versioned, see docs/PROCEDENCIA.md)
 verification/*/results/
+verification/**/target/

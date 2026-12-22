@@ -1,3 +1,7 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportArgumentType: values come from parsed files (XML attributes, JSON) or library stubs stricter than the runtime (python-pptx sizes, selenium Service).
+#   reportOptionalIterable: a missing field in the run's JSON means malformed input, and the crash is the intended error.
+# pyright: reportArgumentType=false, reportOptionalIterable=false
 """REQ-08 — Sesión exploratoria (Lab 3 §6), registrada para que sea reproducible.
 
 Charter: explorar la creación de organizaciones (nombres, alias, dominios) y de invitaciones con

@@ -66,7 +66,7 @@ def listas_con_linea_en_blanco(texto):
 
 md = listas_con_linea_en_blanco(md)
 body = markdown.markdown(md, extensions=["tables", "fenced_code", "sane_lists"])
-body = body.replace("\|", "|")   # python-markdown deja la barra escapada de las celdas dentro de <code>
+body = body.replace(r"\|", "|")   # python-markdown deja la barra escapada de las celdas dentro de <code>
 html = f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>team-F-p2</title><style>{CSS}</style></head><body>{body}</body></html>'
 open(HTML, "w", encoding="utf-8").write(html)
 r = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",

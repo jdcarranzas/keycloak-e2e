@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """REQ-13 · Rellena las tablas de evidence/team-F-p2-es.md desde las evidencias y la corrida de referencia,
 y cruza los IDs del documento con los veredictos del runner.
 

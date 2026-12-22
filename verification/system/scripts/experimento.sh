@@ -13,7 +13,7 @@
 #
 # El exit del script es el de la corrida de la suite (se espera != 0 en casi todos: es el punto).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 EXP="${1:?uso: experimento.sh E1.1|E1.2|E1.3|E2.1|E2.2a|E2.2b|E2.3}"
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)

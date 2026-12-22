@@ -5,8 +5,9 @@
 # Exit: 0 igual a la referencia · 1 distinta · 3 INCONCLUSO (el sistema no respondió).
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
-cd "$(dirname "$0")/.."
-export RUN_ID="$(date +%Y%m%d-%H%M%S)"
+cd "$(dirname "$0")/.." || exit 1
+RUN_ID="$(date +%Y%m%d-%H%M%S)"
+export RUN_ID
 OUT="results/regresion/$RUN_ID"
 mkdir -p "$OUT"
 bash scripts/entorno.sh > "$OUT/entorno.txt" || exit 3

@@ -3,7 +3,7 @@
 # Skips comments, documentation, OPA test fixtures, the inactive legacy workflows and Keycloak's own identifiers (Liquibase changesets, patches).
 # Exceptions, one per line with their reason: scripts/check-versions.allow ("<path>|<exact text>  # reason").
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 
 keycloak='keycloak/keycloak:[0-9]|999\.0\.0-SNAPSHOT|d22c7c58|KC_VERSION='
 stack='(^|[^A-Za-z0-9_./-])(postgres|haproxy|axllent/mailpit|shopify/toxiproxy|grafana/k6|zaproxy/zaproxy|aquasec/trivy|prom/prometheus|prom/alertmanager|grafana/grafana|grafana/loki|grafana/alloy|cadvisor/cadvisor|postgres-exporter):(v?[0-9]+\.[0-9]|[0-9]+-alpine|latest)'

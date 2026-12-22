@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """QS-3 (seguridad): ataque de diccionario contra la contraseña de un miembro, por el punto de entrada.
 
     python quality/qs-3/ataque.py <carpeta> [--usuario miembro-00042] [--intentos 100] [--correcta 50]

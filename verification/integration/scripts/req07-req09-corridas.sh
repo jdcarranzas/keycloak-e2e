@@ -7,10 +7,11 @@
 #   bash scripts/req07-req09-corridas.sh
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 log=results/req07-req09-corridas.txt
 echo "== corridas REQ-07/08/09 $(date -Iseconds)" | tee -a "$log"
 summary() { # $1 suite-dir  $2 etiqueta  $3 rc
+  # shellcheck disable=SC2012 # run folders are timestamps without spaces
   d=$(ls -d results/"$1"/2* | tail -1)
   echo "$(date -Iseconds) $2 exit=$3 carpeta=$d veredictos: $(grep -oE '^([^ ]+ )?(PASS|FAIL|ERROR|SKIP)' "$d/veredictos.txt" 2>/dev/null | grep -oE '(PASS|FAIL|ERROR|SKIP)$' | sort | uniq -c | tr '\n' ' ')" | tee -a "$log"
 }

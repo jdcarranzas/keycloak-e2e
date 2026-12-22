@@ -6,7 +6,7 @@
 # trivy-config.txt (SCA de la imagen y de la configuración) y x18.* (candidato propio D3:X18).
 set -uo pipefail
 export MSYS_NO_PATHCONV=1                  # Git Bash: no convertir /var/run/docker.sock ni rutas de contenedor
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 FECHA=$(date +%Y%m%d-%H%M%S)
 OUT="results/qs-3/$FECHA-herramientas"
 mkdir -p "$OUT"

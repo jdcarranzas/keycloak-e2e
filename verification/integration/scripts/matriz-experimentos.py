@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportOptionalMemberAccess=false
 """Matriz test × corrida a partir de los veredictos.txt de cada corrida (evidencia de "cada test se vio fallar").
 
     python scripts/matriz-experimentos.py <suite> <corrida-intacta-1> [<corrida-intacta-2> …] > results/<suite>/matriz-experimentos.txt

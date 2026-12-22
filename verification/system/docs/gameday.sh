@@ -15,7 +15,7 @@
 # Todo se ejecuta con los scripts del proyecto (run-system-tests.sh, experimento.sh); este archivo solo
 # orquesta y compara contra lo esperado. Las corridas quedan en results/ como cualquier otra.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 CON_E12=0; RAPIDO=0; LIMPIO=0; PAUSA=0
 for arg in "$@"; do
@@ -39,6 +39,7 @@ T0=$(date +%s)
 # --- utilidades -------------------------------------------------------------------------------------
 titulo() { echo; echo "=================================================================================="; echo "  $*"; echo "=================================================================================="; }
 pausa()  { [[ $PAUSA -eq 1 ]] && read -r -p "  [Enter] para continuar con: $* " _ || true; }
+# shellcheck disable=SC2012 # run folders are timestamps without spaces
 ultima() { ls -d results/*-"$1" 2>/dev/null | sort | tail -1; }                    # carpeta más reciente con etiqueta
 fails()  { awk '$1=="FAIL"{print $2}' "$1/veredictos.txt" 2>/dev/null | sort | xargs; }
 cuenta() { awk -v v="$2" '$1==v{n++} END{print n+0}' "$1/veredictos.txt" 2>/dev/null || echo 0; }
@@ -73,6 +74,7 @@ pausa "despliegue"
 [[ $LIMPIO -eq 1 ]] && docker compose down -v
 t=$(date +%s)
 docker compose up -d --wait; rc=$?
+# shellcheck disable=SC2046 # the substitution prints a single digit
 anotar "R1 despliegue" "exit=0 (keycloak sano = GET /realms/team-f -> 200)" "exit=$rc en $(( $(date +%s)-t )) s" $([[ $rc -eq 0 ]] && echo 1 || echo 0)
 [[ $rc -eq 0 ]] || { echo "Sin despliegue no hay gameday."; exit 1; }
 
@@ -90,6 +92,7 @@ pausa "E1.1"
 bash scripts/experimento.sh E1.1; rc=$?
 dir=$(ultima E1.1)
 inc=$(cuenta "$dir" INCONCLUSO)
+# shellcheck disable=SC2046 # the substitution prints a single digit
 anotar "R3 E1.1" "INC=$TOTAL FAIL=0 exit=3" "$(resumen "$dir") exit=$rc" $([[ $inc -eq $TOTAL && $rc -eq 3 ]] && echo 1 || echo 0)
 
 if [[ $RAPIDO -eq 0 ]]; then
@@ -126,6 +129,7 @@ if [[ $RAPIDO -eq 0 ]]; then
   t=$(date +%s)
   bash scripts/experimento.sh E2.2b; rc=$?
   dir=$(ultima E2.2b)
+  # shellcheck disable=SC2046 # the substitution prints a single digit
   anotar "R7b E2.2b" "6 PASS, 0 FAIL" "$(resumen "$dir") en $(( $(date +%s)-t )) s" \
     $([[ $(cuenta "$dir" PASS) -eq 6 && $(cuenta "$dir" FAIL) -eq 0 ]] && echo 1 || echo 0)
 
@@ -150,6 +154,7 @@ esperar_fails "R9 reversión" gameday-final "$BASE_FAILS" 1 $rc
 titulo "MARCADOR DEL GAMEDAY  ($(( ($(date +%s)-T0)/60 )) min)"
 printf "  %-24s %-12s %s\n" "RONDA" "VEREDICTO" "OBSERVADO"
 for row in "${SCORE[@]}"; do
+  # shellcheck disable=SC2034 # read needs all four fields; e is not used
   IFS='|' read -r r e o v <<<"$row"
   printf "  %-24s %-12s %s\n" "$r" "$v" "$o"
 done

@@ -4,6 +4,8 @@
 # Selenium Manager no descarga nada (SE_CHROMEDRIVER/SE_CHROME los fija).
 FROM python:3.12-slim-bookworm
 
+# DL3008: chromium and chromium-driver must come from the same Debian release update; pinning one version breaks the pair.
+# hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium chromium-driver fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*

@@ -1,3 +1,7 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+#   reportOptionalSubscript: a missing field in the run's JSON means malformed input, and the crash is the intended error.
+# pyright: reportAttributeAccessIssue=false, reportOptionalSubscript=false
 """QS-3, candidato propio D3:X18: ¿el login revela el estado de una cuenta antes de pedir la contraseña?
 
     python quality/qs-3/x18.py <carpeta>

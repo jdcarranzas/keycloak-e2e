@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """QS-4: un cliente que inicia sesión cada 500 ms mientras alguien despliega un cambio.
 
     python quality/qs-4/observador.py <carpeta de resultados> -- <comando de despliegue...>

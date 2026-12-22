@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportOptionalMemberAccess=false
 """Mapa método de test Java -> ID(s) de caso, leído de los @DisplayName y de las fuentes @MethodSource.
 Uso como módulo: from java_ids import mapa  (o ejecutar para imprimirlo)."""
 import re, glob, os

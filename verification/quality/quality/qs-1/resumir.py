@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+# pyright: reportAttributeAccessIssue=false
 """Resume las corridas de QS-1 y QS-2.
 
     python quality/qs-1/resumir.py corrida <carpeta> <inicio_epoch> <exit_k6>   # escribe <carpeta>/resumen.txt

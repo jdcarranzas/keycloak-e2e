@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportArgumentType: values come from parsed files (XML attributes, JSON) or library stubs stricter than the runtime (python-pptx sizes, selenium Service).
+# pyright: reportArgumentType=false
 """Genera verification/system/team-F-p3-presentacion.pptx: la presentación de la Entrega 3.
 
 El contenido es el de `evidence/team-F-p3-deck.md`: si cambia uno, hay que cambiar el otro.

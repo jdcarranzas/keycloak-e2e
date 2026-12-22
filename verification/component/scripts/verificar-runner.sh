@@ -8,7 +8,7 @@ set -uo pipefail
 root=$(git rev-parse --show-toplevel)
 KC="${KEYCLOAK_SRC:-$root/.keycloak/src}"  # scripts/fetch-keycloak.sh
 d1="$root/verification/component"; S="$d1/scripts"; M="$S/mutaciones"
-cd "$d1"
+cd "$d1" || exit 1
 
 runner() {
   pwsh -NoProfile -File ./run-tests.ps1 2>&1 | sed 's/\x1b\[[0-9;]*m//g' \
@@ -51,6 +51,7 @@ docker compose stop kc-db 2>&1
 runner
 echo "## revertir: docker compose start kc-db"
 docker compose start kc-db 2>&1
+# shellcheck disable=SC2034 # retry counter; only the number of attempts matters
 for i in $(seq 1 60); do
   st=$(docker inspect -f '{{.State.Health.Status}}' team-f-delivery1-kc-db-1 2>/dev/null)
   [[ "$st" == "healthy" ]] && { echo "kc-db: $st"; break; }; sleep 2

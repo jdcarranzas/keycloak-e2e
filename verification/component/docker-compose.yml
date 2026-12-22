@@ -29,10 +29,13 @@ services:
       # no solo cuando PostgreSQL acepta conexiones.
       test:
         - CMD-SHELL
+        # one SQL query inside a folded scalar; yamllint comments cannot go inside it
+        # yamllint disable rule:line-length
         - >-
           psql -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc
           "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('org','org_domain')"
           | grep -qx 2
+        # yamllint enable rule:line-length
       interval: 5s
       timeout: 5s
       retries: 120

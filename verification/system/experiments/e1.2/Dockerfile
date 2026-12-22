@@ -10,6 +10,8 @@ FROM eclipse-temurin:21-jdk-alpine AS build
 ARG KEYCLOAK_LEGACY_VERSION
 COPY --from=kc /opt/keycloak/lib/lib/main /kc/main
 COPY Organizations.java /src/org/keycloak/organization/utils/Organizations.java
+# DL3003: `jar uf` stores paths relative to the working directory; the cd only lasts for this RUN.
+# hadolint ignore=DL3003
 RUN javac -nowarn -proc:none -cp "/kc/main/*" -d /out /src/org/keycloak/organization/utils/Organizations.java \
  && cd /out && jar uf /kc/main/org.keycloak.keycloak-services-${KEYCLOAK_LEGACY_VERSION}.jar org/keycloak/organization/utils/*.class
 

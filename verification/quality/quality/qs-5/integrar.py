@@ -1,3 +1,8 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportAttributeAccessIssue: sys.stdout is a TextIOWrapper at runtime; typeshed types it as TextIO, which has no reconfigure().
+#   reportOptionalIterable: a missing field in the run's JSON means malformed input, and the crash is the intended error.
+#   reportOptionalSubscript: a missing field in the run's JSON means malformed input, and the crash is the intended error.
+# pyright: reportAttributeAccessIssue=false, reportOptionalIterable=false, reportOptionalSubscript=false
 """QS-5: integra una aplicación nueva y mide cuánto costó y a quién más afectó.
 
     python quality/qs-5/integrar.py <aplicacion> <guia|propio|scope> <carpeta de resultados>
@@ -17,14 +22,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import os
-import pathlib
+from pathlib import Path
 
 # versions.env (KC-04): docker compose interpola las imágenes desde ahí.
-_root = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+_root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 for _line in (_root / "versions.env").read_text(encoding="utf-8").splitlines():
     if "=" in _line and _line[:1].isupper():
         os.environ.setdefault(*_line.split("=", 1))
-from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 app, modo, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])

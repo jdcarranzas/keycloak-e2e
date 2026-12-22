@@ -18,6 +18,9 @@
     Las variables solo existen en esta ventana: al cerrarla o reiniciar hay que volver
     a ejecutar este script. Nunca imprime los secretos.
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Dot-sourced on purpose: $global:P has to stay in the operator shell for the runbook commands')]
+param()
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $ok = $true
 

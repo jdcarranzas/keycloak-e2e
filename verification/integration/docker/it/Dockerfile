@@ -13,6 +13,8 @@ FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b
 #    libatomic1 va primero: el Node embebido del driver de Playwright-Java la necesita para
 #    arrancar y la imagen Maven no la trae (falló con "libatomic.so.1: cannot open shared object").
 COPY pw-deps/pom.xml /tmp/pw-deps/pom.xml
+# DL3008: the base image fixes the Ubuntu release; exact apt versions disappear from the mirror and break the build.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
  && mvn -B -q -f /tmp/pw-deps/pom.xml -Dmaven.repo.local=/tmp/pw-m2 \
         org.codehaus.mojo:exec-maven-plugin:3.5.1:java \
@@ -22,6 +24,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
 # 2) CLI de Docker, binario estático oficial con versión fija (solo el cliente; el demonio es el
 #    de Docker Desktop vía el socket montado). API 1.47 ≥ mínimo 1.44 que exige Docker Engine 29.
 ARG DOCKER_CLI_VERSION=27.5.1
+# DL4006: if curl fails, tar gets no gzip stream and fails, and `docker --version` fails after it.
+# hadolint ignore=DL4006
 RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_CLI_VERSION}.tgz" \
       | tar -xz -C /usr/local/bin --strip-components=1 docker/docker \
  && docker --version

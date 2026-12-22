@@ -1,3 +1,4 @@
+# shellcheck shell=sh # sourced / run with `sh file`, no shebang
 # Dentro del contenedor de build: compila todas las fuentes juntas y mete cada clase en el jar de su módulo.
 set -eu
 cd /src
@@ -14,6 +15,7 @@ for modulo in $(find . -path '*/src/main/*' -type f | sed -E 's#^\./(.*)/src/mai
   esac
   jar=/kc/main/org.keycloak.keycloak-$nombre-${KEYCLOAK_LEGACY_VERSION:?}.jar
   for f in $(cd "$modulo/src/main" && find . -name '*.java' | sed -E 's#^\./java/##; s#\.java$##'); do
+    # shellcheck disable=SC2046 # inner-class files ($-suffixed) have no spaces; splitting is intended
     (cd /out && jar uf "$jar" "$f.class" $(ls "$f"\$*.class 2>/dev/null || true))
   done
   if [ -d "$modulo/src/main/resources" ]; then (cd "$modulo/src/main/resources" && jar uf "$jar" .); fi

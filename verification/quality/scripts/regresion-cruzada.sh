@@ -11,7 +11,7 @@
 # Deja la fila en results/regresion-cruzada/<fecha>-<fila>.txt. Exit: el peor de la fila (3 > 1 > 0).
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 fila=${1:?nombre de la fila}
 shift
 overlays=("$@")
@@ -80,4 +80,4 @@ for e in $ESCENARIOS; do
   esac
 done
 docker compose down -v >/dev/null 2>&1
-echo; cat "$TABLA"; exit $final
+echo; cat "$TABLA"; exit "$final"

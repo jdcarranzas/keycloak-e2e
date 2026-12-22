@@ -1,3 +1,8 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportArgumentType: values come from parsed files (XML attributes, JSON) or library stubs stricter than the runtime (python-pptx sizes, selenium Service).
+#   reportOptionalIterable: a missing field in the run's JSON means malformed input, and the crash is the intended error.
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportArgumentType=false, reportOptionalIterable=false, reportOptionalMemberAccess=false
 """Entorno de las pruebas de sistema (REQ-04), calcado de Lab 3 §4.2.
 
 - Criterio de entrada: si el sistema no está desplegado, el veredicto es INCONCLUSO (skip), no FAIL.

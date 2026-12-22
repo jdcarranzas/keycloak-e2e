@@ -6,7 +6,7 @@
 # Exit: 0 si las 3 pasan · 1 si alguna falla · 3 si alguna es inconclusa.
 set -uo pipefail
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 modo=${1:?base | replicas}
 cambio=${2:-qs-4-metricas}
 shift $(( $# < 2 ? $# : 2 ))

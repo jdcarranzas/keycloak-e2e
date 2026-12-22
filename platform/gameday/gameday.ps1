@@ -92,6 +92,8 @@ function Invoke-Docker([string[]] $arguments, [switch] $Quiet) {
 }
 
 function Get-HAProxyServers {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Returns every HAProxy backend server; the name is used by the GameDay log and runbooks')]
+    param()
     $csv = docker exec $lb sh -c "echo 'show stat' | nc 127.0.0.1 9999" 2>$null
     if ($LASTEXITCODE -ne 0) { return @() }
     $csv | Where-Object { $_ -like "be_keycloak,keycloak-*" } | ForEach-Object {
@@ -100,7 +102,9 @@ function Get-HAProxyServers {
     }
 }
 
-function Get-PromValue([string] $query) {
+function Get-PromValue {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '', Justification = 'Prometheus may be down during a fault; $null means no data and the caller shows it as such')]
+    param([string] $query)
     try {
         $r = Invoke-RestMethod -Uri "$prometheus/api/v1/query" -Body @{ query = $query } -TimeoutSec 5
         if ($r.data.result.Count -gt 0) { return [double]$r.data.result[0].value[1] }

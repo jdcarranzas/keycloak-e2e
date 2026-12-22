@@ -4,7 +4,7 @@
 #   bash quality/qs-1/knee-point.sh cpu4 deploy/overlays/qs-2-cpu4.yml
 # No da veredicto (lo dan las 3 corridas de correr.sh): deja la tabla en results/qs-2/knee-point-<etiqueta>.txt.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 etiqueta=${1:?nombre}
 shift
 tabla="results/qs-2/knee-point-$etiqueta.txt"
@@ -13,6 +13,7 @@ echo "usuarios | p95 ms | errores % | peticiones/s | logins/s | CPU media Keyclo
 for usuarios in ${POBLACIONES:-20 50 100 200 400}; do
   VUS=$usuarios REPETICIONES=1 bash quality/qs-1/correr.sh qs-2 "knee-point-$etiqueta-$usuarios" "$@"
   [[ $? == 3 ]] && { echo "$usuarios | INCONCLUSO" >> "$tabla"; continue; }
+  # shellcheck disable=SC2012 # run folders are timestamps without spaces
   carpeta=$(ls -d results/qs-2/*-"knee-point-$etiqueta-$usuarios" | tail -1)
   awk -v usuarios="$usuarios" -v carpeta="$carpeta" '
     /^p95_ms=/            { split($1, campo, "="); p95 = campo[2] }

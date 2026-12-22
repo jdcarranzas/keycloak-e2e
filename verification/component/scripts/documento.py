@@ -1,3 +1,6 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportOptionalMemberAccess=false
 """REQ-09 · Genera las tablas del documento a partir de los resultados reales y verifica la trazabilidad.
 
 Uso (desde la raíz del repo):  python -I verification/component/scripts/documento.py

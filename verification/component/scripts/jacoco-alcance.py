@@ -1,3 +1,7 @@
+# Pyright exceptions (KC-05), imported delivery script kept as is:
+#   reportArgumentType: values come from parsed files (XML attributes, JSON) or library stubs stricter than the runtime (python-pptx sizes, selenium Service).
+#   reportOptionalMemberAccess: a missing regex match or XML node means malformed input, and the crash is the intended error.
+# pyright: reportArgumentType=false, reportOptionalMemberAccess=false
 """REQ-07 · Cobertura JaCoCo por clase, total y restringida a los métodos bajo contrato.
 Uso: python -I verification/component/scripts/jacoco-alcance.py <jacoco.xml>"""
 import sys, xml.etree.ElementTree as ET
