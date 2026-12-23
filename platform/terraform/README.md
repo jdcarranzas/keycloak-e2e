@@ -77,8 +77,8 @@ Ambos ambientes pueden convivir en el mismo host (nombres, subredes y puertos di
 | Health/métricas de Keycloak | solo red interna (Prometheus) | solo red interna (Prometheus) |
 | Subredes | 172.30.10.0/24 · 172.30.11.0/24 | 172.30.20.0/24 · 172.30.21.0/24 |
 
-> La imagen de prod se descarga de GHCR. Si el paquete es privado, primero
-> `docker login ghcr.io`. Verifique que el tag de `prod.tfvars` exista en el registro.
+> La imagen de prod se descarga de GHCR. El paquete es público: no hace falta
+> `docker login`. Verifique que el tag de `prod.tfvars` exista en el registro.
 
 Idempotencia: un segundo `terraform apply` sin cambios debe responder
 `No changes. Your infrastructure matches the configuration.`

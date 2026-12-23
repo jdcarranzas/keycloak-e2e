@@ -70,6 +70,14 @@ el grafo sale del plan de `prod`, y los casos, veredictos y defectos se leen de 
 
 Sin orden ni fecha. KC-15 y KC-17 usarían el ambiente efímero de KC-14.
 
+### KC-11 · Lo que quedó abierto
+
+- [ ] `D4-H3` es de seguridad: Juan decide cómo sigue. Es la última casilla de KC-11 ([tanda 02](tanda-02.md)).
+
+### KC-16 · Hallazgo sin investigar
+
+- [ ] Con la BD caída, 16 logins recibieron 400 en vez de 5xx, y el SLI de disponibilidad no los cuenta. Falta la causa.
+
 ### KC-13 · El resto
 
 - [ ] **Fuerza bruta:** la protección queda activa en los realms que crea la plataforma, con su costo escrito (el dueño puede quedar

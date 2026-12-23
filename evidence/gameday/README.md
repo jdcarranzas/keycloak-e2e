@@ -17,6 +17,9 @@ just gameday database      # o replica, o saturation; unos 13 min cada uno
 | [Réplica caída](replica.json), 180 s | **94 s**, `KeycloakReplicaCaida` | **7 s**: dos réplicas UP en HAProxy | 0 de 180 fallidos; 6 tardaron unos 3 s | PASS |
 | [Saturación](saturation.json), 360 s | **190 s**, `BalanceadorBurnRateAlto` | **2 s**: logins con 200 en ≤ 250 ms | 341 de 361 fallidos | PASS |
 
+**La saturación se provocó:** el script limitó cada réplica a 0,15 CPU (lo normal son 2) y subió la carga de 5 a 60 peticiones/s. No es la capacidad
+normal de la plataforma.
+
 Detección: de la falla a la primera alerta esperada en *firing*. Recuperación: de la mitigación al primer momento recuperado. PASS quiere decir que se
 detectó y se recuperó, no que el usuario no lo notó.
 

@@ -107,7 +107,7 @@ custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 
 ## Project status
 
-Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is done, except for one open box of KC-11: the system and integration
+Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is done, with one item of KC-11 deferred: the system and integration
 suites run against that image, the component suite runs on its source release, and the known defects are in one registry. The
 quality scenarios are measured on the Terraform deployment, and the load balancer's health check policy is decided with those figures
 ([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). Batch 03 is done: the GameDay

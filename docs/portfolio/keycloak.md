@@ -64,6 +64,9 @@ One command injects each fault into a throwaway copy, records it and cleans up. 
 | One replica killed, 180 s | 94 s | 7 s | 0 of 180 failed |
 | Saturation, 360 s | 190 s | 2 s | 341 of 361 failed |
 
+**The saturation was forced.** The script limited each replica to 0.15 CPU, from its usual 2, and raised the load from 5 to 60 requests per second.
+It is not the platform's normal capacity.
+
 Detection is the first expected alert. Recovery starts when the script removes the fault, so it leaves out the time a person needs to diagnose it. The
 copy had minutes of metrics history instead of 30 days, so alerts based on the error budget, like the one for saturation, fired sooner than they would
 in production.
