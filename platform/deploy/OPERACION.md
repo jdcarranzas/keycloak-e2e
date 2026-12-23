@@ -100,8 +100,8 @@ Los **errores** no se ven en `docker stats`. Se ven en:
 
 ## 4. Desplegar un cambio
 
-Rama → PR → CI en verde → merge. El CI de `main` publica la imagen; el despliegue es a mano (D4). El paquete de GHCR es privado:
-antes, `docker login ghcr.io` con un token que tenga `read:packages`.
+Rama → PR → CI en verde → merge. El CI de `main` publica la imagen; el despliegue es a mano (D4). El paquete de GHCR es
+público: la imagen se descarga sin `docker login`.
 
 ```powershell
 git checkout main; git pull

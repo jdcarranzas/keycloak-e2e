@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** cerrada (2026-12-22), salvo una casilla de KC-11 que espera una decisión de Juan. La última fue KC-13a. Avance: [PROGRESO.md](PROGRESO.md). Decisiones R1–R9 abajo.
+**Estado:** cerrada (2026-12-22). La última fue KC-13a; la casilla abierta de KC-11 pasó a "Mejoras futuras" (tanda 03). Avance: [PROGRESO.md](PROGRESO.md). Decisiones R1–R9 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -18,8 +18,8 @@ KC-13 está ahí, en "Mejoras futuras".
   Pasar una suite a la imagen desplegada es poner `KC_IMAGE` y que su compose o `KeycloakImage.java` deje de caer en `LEGACY`;
   la tanda termina cuando ninguna suite lee esas claves y se borran de `versions.env`.
 - **Imagen de `prod`.** `environments/prod.tfvars` apunta a `ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo>`, publicada por el CI (KC-07).
-  Falta aplicarla: el `prod` local sigue con la imagen del repo de origen hasta el próximo despliegue. El paquete es privado: hace
-  falta `docker login ghcr.io` para descargarla, también en KC-08 y KC-09.
+  Falta aplicarla: el `prod` local sigue con la imagen del repo de origen hasta el próximo despliegue. El paquete es
+  público desde el 2026-12-22: se descarga sin `docker login`.
 - **Los jobs del CI no comparten disco.** `regression` no ve los reportes de `test`: una suite nueva deja sus cifras en su propio job, y
   lo que falta se omite de `metrics.extra.json`, no se escribe como 0.
 - **Tiempo del CI:** unos 15 min por run, en serie. El *smoke* de KC-09 se suma a ese tiempo.
@@ -143,6 +143,7 @@ sistema sin defectos.
 - [x] Los tests que los destapan se marcan como fallo esperado **estricto** en `verification/expected-failures.tsv`: si uno pasa,
       el CI falla (mecanismo de KC-06).
 - [ ] Se busca si ya están reportados en Keycloak. Los de seguridad siguen su política de divulgación y no se publican antes.
+      **Pasa a "Mejoras futuras"** ([tanda 03](tanda-03.md)).
 
 **Avance (2026-12-22):** PR #13. 15 defectos abiertos, 2 diferencias de versión y 5 comportamientos en verde a propósito. `just lint`
 comprueba que `DEFECTOS.md`, `expected-failures.tsv` y el total del README coincidan. La búsqueda en Keycloak está hecha. La última casilla sigue abierta por `D4-H3`: es de
@@ -162,8 +163,9 @@ del curso.
 - [x] QS-1, QS-2 y QS-2b en la máquina de referencia, 3 repeticiones y mediana. `prod` usa 2 réplicas de 2 vCPU: esa forma falló
       con 400 usuarios en D4 (p95 1 222 ms, una corrida). Hipótesis a comprobar, no resultado.
 - [x] QS-3 contra la configuración por defecto y contra la táctica de bloqueo.
-- [ ] QS-4 usa `deploy.ps1` en vez del script de D4; umbral 0 logins fallidos en cada repetición. **Pasa a KC-13:** el
+- [x] QS-4 usa `deploy.ps1` en vez del script de D4; umbral 0 logins fallidos en cada repetición. **Pasa a KC-13:** el
       intento del 2026-12-22 es INCONCLUSO, porque GHCR respondió `unauthorized` al descargar la imagen.
+      Medido en KC-13a: 0 logins fallidos en 3 de 3.
 - [x] Ninguna medición corre en paralelo con otra ni en runners de GitHub.
 
 **Cierre (2026-12-22):** tabla en `verification/quality/evidence/KC-12-plataforma.md`. En `platform/`, QS-1, QS-2 y QS-3 con bloqueo pasan;
