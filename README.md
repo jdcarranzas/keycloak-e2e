@@ -72,7 +72,8 @@ Deployment with Terraform and day-2 operation: `platform/deploy/DESPLIEGUE.md` a
 An expected failure is a known defect or an accepted version difference: the suite fails if it starts to pass. The figures of the course deliveries, also in `verification/`, come from the
 `999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical.
 
-Quality scenarios (KC-12), published image on the Terraform deployment (two replicas behind HAProxy), median of three runs:
+Quality scenarios (KC-12), published image on the Terraform deployment (two replicas behind HAProxy); QS-1 and QS-2 are medians of three
+runs, and QS-5 is one run:
 
 | Scenario | Result | Verdict |
 |---|---|---|
@@ -81,21 +82,23 @@ Quality scenarios (KC-12), published image on the Terraform deployment (two repl
 | QS-2b, 400 users | p95 742 ms (threshold 250 ms), no server errors | **FAIL** |
 | QS-3, password guessing, default realm settings | The attacker gets in, 3 of 3 runs | **FAIL** |
 | QS-3, with temporary lockout | The attacker never gets in, 3 of 3 runs | PASS |
+| QS-4, rolling deployment, one login every 500 ms | 0 failed logins in each of 3 runs, before and after the fixes of KC-13a | PASS |
+| QS-5, new application, as Keycloak's guide says | The token of an existing client changes | **FAIL** |
+| QS-5, new application, with its own mapper | Existing clients do not change | PASS |
 
-These figures compare configurations on one machine; they do not promise capacity. **QS-4 (deployment without failed logins) has not been
-measured on 26.8.4 yet**: the only attempt was inconclusive, because the registry refused the image download. QS-5 and QS-6 were measured only
-on the course's compose setup. Details, hypotheses and limits: [KC-12](verification/quality/evidence/KC-12-plataforma.md) (Spanish).
+These figures compare configurations on one machine; they do not promise capacity. QS-6 does not depend
+on the topology and was measured on the course's compose setup. Details, hypotheses and limits: [KC-12](verification/quality/evidence/KC-12-plataforma.md)
+and [KC-13a](verification/quality/evidence/KC-13a-despliegue.md) (Spanish).
 
-There are **15 known open defects**: 10 in Keycloak and 5 elsewhere (the platform, Keycloak's documentation, a test setup and a
+There are **14 known open defects**: 10 in Keycloak and 4 elsewhere (Keycloak's documentation, a test setup and a
 custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 
 ## Project status
 
-Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is in progress: the system and integration
+Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is done, except for one open box of KC-11: the system and integration
 suites run against that image, the component suite runs on its source release, and the known defects are in one registry. The
-quality scenarios are partly measured on the Terraform deployment. Next in batch 02: the pending ones (QS-4 and QS-5) and the fixes
-they call for in the platform. Then the full
-deploy–verify–break–recover cycle (batch 03).
+quality scenarios are measured on the Terraform deployment, and the load balancer's health check policy is decided with those figures
+([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). Next: a reproducible GameDay and the portfolio page data (batch 03).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
 verification files, by first version of each file. The performance, scalability and security scenarios (QS-1 to QS-3) were done

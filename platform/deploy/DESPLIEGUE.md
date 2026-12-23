@@ -20,7 +20,7 @@ mismo en una nube pública.
 
 | Capa | Recurso de Terraform | Notas |
 |---|---|---|
-| Entrada | `module.loadbalancer` (HAProxy 3.2 LTS) | Único contenedor con puertos publicados (política OPA 1b). Health checks activos a `/health/ready`, reintentos y *redispatch*, afinidad por cookie |
+| Entrada | `module.loadbalancer` (HAProxy 3.2 LTS) | Único contenedor con puertos publicados (política OPA 1b). Health checks activos a `/health/live` (ADR-0004), reintentos y *redispatch*, afinidad por cookie |
 | Cómputo | `module.keycloak` (`for_each`, 2 réplicas) | Sin puertos publicados, solo red backend. Clúster con `jdbc-ping` (descubrimiento por la misma BD); sesiones persistidas en la BD |
 | Persistencia | `module.database` | PostgreSQL 17 + volumen con ciclo de vida propio. **Sigue siendo SPOF** (ver Pre-Mortem) |
 | Red | `module.network` | Frontend (bridge) y backend interna |

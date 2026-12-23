@@ -1,7 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). KC-08, KC-09, KC-10 y KC-12 cerradas; KC-11 fusionada, con una casilla abierta. Sigue KC-13a, la última
-de la tanda. Avance: [PROGRESO.md](PROGRESO.md). Decisiones R1–R9 abajo.
+**Estado:** cerrada (2026-12-22), salvo una casilla de KC-11 que espera una decisión de Juan. La última fue KC-13a. Avance: [PROGRESO.md](PROGRESO.md). Decisiones R1–R9 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -246,17 +245,17 @@ comparan configuraciones en esta máquina (32 CPU, 43,6 GiB para Docker, Windows
 Es la parte de KC-13 que la medición señaló primero; el resto pasó a "Mejoras futuras" (tanda 03).
 
 **Criterios de aceptación**
-- [ ] **QS-4 en `platform/`** con `deploy.ps1`, antes y después de corregir el despliegue, con el escenario, el umbral y las reglas de R8. El
+- [x] **QS-4 en `platform/`** con `deploy.ps1`, antes y después de corregir el despliegue, con el escenario, el umbral y las reglas de R8. El
       intento del 2026-12-22 fue INCONCLUSO: GHCR respondió `unauthorized`.
-- [ ] ***Health check* de la réplica (`KC9-H1`):** acepta cualquier `"UP"` de `/health/ready` aunque el estado general sea DOWN. Se corrige y
+- [x] ***Health check* de la réplica (`KC9-H1`):** acepta cualquier `"UP"` de `/health/ready` aunque el estado general sea DOWN. Se corrige y
       se prueba en el despliegue progresivo.
-- [ ] **Réplica recién creada:** D4 vio un login enviado a una instancia antes de su primer chequeo y lo corrigió con `init-state down`; el
+- [x] **Réplica recién creada:** D4 vio un login enviado a una instancia antes de su primer chequeo y lo corrigió con `init-state down`; el
       HAProxy de la plataforma no lo tiene. Se prueba con `docker kill` y reinicio.
-- [ ] **Liveness o readiness:** ADR con una sola política, probada con la BD caída y con una réplica arrancando.
-- [ ] **QS-5 en `platform/`:** vía de la guía y *mapper* propio, con las medidas de R8.
-- [ ] **QS-6, dato como atributo:** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Se prueba igual en `d22c7c58` y en 26.8.4.
-- [ ] La fila D2-H1 de `DEFECTOS.md` dice lo medido en KC-12 al editar.
-- [ ] Regresión: `just verify-system` y una corrida de QS-1.
+- [x] **Liveness o readiness:** ADR con una sola política, probada con la BD caída y con una réplica arrancando.
+- [x] **QS-5 en `platform/`:** vía de la guía y *mapper* propio, con las medidas de R8.
+- [x] **QS-6, dato como atributo:** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Se prueba igual en `d22c7c58` y en 26.8.4.
+- [x] La fila D2-H1 de `DEFECTOS.md` dice lo medido en KC-12 al editar.
+- [x] Regresión: `just verify-system` y una corrida de QS-1.
 
 ### R9 · Corrección del despliegue
 

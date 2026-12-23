@@ -2,14 +2,20 @@
 
 Se actualiza al cerrar cada paso, para poder retomar. Última actualización: 2026-12-22.
 
-**Etapa actual:** 1 · KC-13a, rama `kc-13a-deploy`.
-**Siguiente paso:** registrar R9 (hipótesis y reglas) y medir QS-4 antes del arreglo.
+**Etapa actual:** 1 · KC-13a, rama `kc-13a-deploy`: medido y corregido; falta fusionar su PR.
+**Siguiente paso:** etapa 2 · KC-16, rama `kc-16-gameday`: registrar R10 y correr los tres escenarios.
 
 ## Hecho
 
 - **Etapa 0.** PR #14 (KC-12) fusionado, CI de `main` en verde. Tandas 02 y 03 ajustadas al camino corto.
 - La imagen publicada se descarga sin credenciales, así que QS-4 se puede medir.
+- **Etapa 1.** QS-4 da 0 logins fallidos antes y después; KC9-H1 corregido; HAProxy sigue con *liveness* (ADR-0004); QS-5 y el atributo de 256
+  medidos; regresión en verde. Evidencia: `verification/quality/evidence/KC-13a-despliegue.md`.
 
 ## Dudas para el final
+
+- El atributo de 256 (500 en 26.8.4, 400 en `d22c7c58`) quedó anotado en la fila D2-H1. Falta que Juan diga si lo acepta como diferencia de versión.
+- Al arrancar una réplica fuera de un despliegue hubo un 503 con *liveness*. ADR-0004 lo anota como costo.
+- El arreglo de KC9-H1 llega a `keycloak-prod` con el próximo despliegue, que hace Juan.
 
 - La tanda 02, `DESPLIEGUE.md`, `OPERACION.md` y RB-01 todavía dicen que el paquete de GHCR es privado. Corregirlos no está en el alcance.

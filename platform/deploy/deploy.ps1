@@ -118,7 +118,7 @@ function Send-HAProxyCommand([string] $command) {
     return $out
 }
 
-# Espera a que HAProxy marque la réplica como UP (health check activo a /health/ready).
+# Espera a que HAProxy marque la réplica como UP (health check activo a /health/live, ADR-0004).
 function Wait-ReplicaUp([string] $server, [int] $timeoutSeconds = 90) {
     $deadline = (Get-Date).AddSeconds($timeoutSeconds)
     while ((Get-Date) -lt $deadline) {

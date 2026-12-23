@@ -35,7 +35,7 @@ def wait_served(urls: list[str], realm: str) -> bool:
 def main(path: str, urls: list[str]) -> int:
     with open(path, encoding="utf-8") as file:
         realm = json.load(file)
-    # "healthy" is not enough: the container check accepts any "UP" of /health/ready, and Keycloak answers 503 while it boots.
+    # "healthy" is not enough: Keycloak may still answer 503 for a moment while it boots.
     if not wait_served(urls, "master"):
         return 1
     token = requests.post(
