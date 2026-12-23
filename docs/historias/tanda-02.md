@@ -155,12 +155,17 @@ seguridad, ya era público en la evidencia de D3 y D4, y Juan decide cómo sigue
 del curso.
 
 **Criterios de aceptación**
-- [ ] Los seis escenarios conservan sus seis elementos y umbrales; cambia el entorno, y se dice.
-- [ ] QS-1, QS-2 y QS-2b en la máquina de referencia, 3 repeticiones y mediana. `prod` usa 2 réplicas de 2 vCPU: esa forma falló
+- [x] Los seis escenarios conservan sus seis elementos y umbrales; cambia el entorno, y se dice.
+- [x] QS-1, QS-2 y QS-2b en la máquina de referencia, 3 repeticiones y mediana. `prod` usa 2 réplicas de 2 vCPU: esa forma falló
       con 400 usuarios en D4 (p95 1 222 ms, una corrida). Hipótesis a comprobar, no resultado.
-- [ ] QS-3 contra la configuración por defecto y contra la táctica de bloqueo.
-- [ ] QS-4 usa `deploy.ps1` en vez del script de D4; umbral 0 logins fallidos en cada repetición.
-- [ ] Ninguna medición corre en paralelo con otra ni en runners de GitHub.
+- [x] QS-3 contra la configuración por defecto y contra la táctica de bloqueo.
+- [ ] QS-4 usa `deploy.ps1` en vez del script de D4; umbral 0 logins fallidos en cada repetición. **Pasa a KC-13:** el
+      intento del 2026-12-22 es INCONCLUSO, porque GHCR respondió `unauthorized` al descargar la imagen.
+- [x] Ninguna medición corre en paralelo con otra ni en runners de GitHub.
+
+**Cierre (2026-12-22):** tabla en `verification/quality/evidence/KC-12-plataforma.md`. En `platform/`, QS-1, QS-2 y QS-3 con bloqueo pasan;
+QS-2b y QS-3 por defecto fallan. Por decisión de Juan se cierra con lo medido: QS-4 y QS-5 en `platform/` y el atributo de QS-6 pasan a
+KC-13.
 
 ### R8 · Medición de los escenarios de calidad
 
@@ -248,6 +253,11 @@ comparan configuraciones en esta máquina (32 CPU, 43,6 GiB para Docker, Windows
       cliente. Un documento define ambos y cuándo se usa cada uno.
 - [ ] **Ventanas del burn rate lento:** con degradación constante la ventana 1x se dispara siempre que la 3x, así que romper solo el
       umbral 3x no se nota en las pruebas (KC-06). Agregar un perfil que cambie en el tiempo para cubrir cada ventana por separado.
+- [ ] **QS-4 en `platform/` (viene de KC-12):** se mide con `deploy.ps1` antes y después de corregir el despliegue, con el escenario, el umbral
+      y las reglas de R8. El intento del 2026-12-22 es INCONCLUSO: GHCR respondió `unauthorized`.
+- [ ] **QS-5 en `platform/` (viene de KC-12):** vía de la guía y *mapper* propio, con las medidas de R8.
+- [ ] **QS-6, dato como atributo (viene de KC-12):** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Está sin diagnosticar:
+      no se cuenta como defecto ni como fallo esperado hasta saber la causa.
 - [ ] Cada corrección trae la misma prueba antes y después, y la regresión de los demás escenarios.
 
 **Depende de:** KC-12.

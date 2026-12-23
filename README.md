@@ -69,9 +69,22 @@ Deployment with Terraform and day-2 operation: `platform/deploy/DESPLIEGUE.md` a
 | Integration (KC-09) | Published image, with Testcontainers | 42 | 12 | [KC-09](verification/integration/evidence/KC-09-imagen-publicada.md) |
 | Component (KC-10) | Source code of tag 26.8.4, not the published image | 115 | 0 | [KC-10](verification/component/evidence/KC-10-fuentes-26.8.4.md) |
 
-An expected failure is a known defect or an accepted version difference: the suite fails if it starts to pass. Quality (D4) has
-not been measured on 26.8.4 yet. The figures of the course deliveries, also in `verification/`, come from the
+An expected failure is a known defect or an accepted version difference: the suite fails if it starts to pass. The figures of the course deliveries, also in `verification/`, come from the
 `999.0.0-SNAPSHOT` build (`d22c7c58`) and are historical.
+
+Quality scenarios (KC-12), published image on the Terraform deployment (two replicas behind HAProxy), median of three runs:
+
+| Scenario | Result | Verdict |
+|---|---|---|
+| QS-1, 20 users | p95 41 ms, no server errors | PASS |
+| QS-2, 200 users | p95 30 ms, no server errors | PASS |
+| QS-2b, 400 users | p95 742 ms (threshold 250 ms), no server errors | **FAIL** |
+| QS-3, password guessing, default realm settings | The attacker gets in, 3 of 3 runs | **FAIL** |
+| QS-3, with temporary lockout | The attacker never gets in, 3 of 3 runs | PASS |
+
+These figures compare configurations on one machine; they do not promise capacity. **QS-4 (deployment without failed logins) has not been
+measured on 26.8.4 yet**: the only attempt was inconclusive, because the registry refused the image download. QS-5 and QS-6 were measured only
+on the course's compose setup. Details, hypotheses and limits: [KC-12](verification/quality/evidence/KC-12-plataforma.md) (Spanish).
 
 There are **15 known open defects**: 10 in Keycloak and 5 elsewhere (the platform, Keycloak's documentation, a test setup and a
 custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
@@ -79,8 +92,9 @@ custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 ## Project status
 
 Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is in progress: the system and integration
-suites run against that image, the component suite runs on its source release, and the known defects are in one registry. Next in
-batch 02: the quality scenarios on the Terraform deployment, and the fixes they call for in the platform. Then the full
+suites run against that image, the component suite runs on its source release, and the known defects are in one registry. The
+quality scenarios are partly measured on the Terraform deployment. Next in batch 02: the pending ones (QS-4 and QS-5) and the fixes
+they call for in the platform. Then the full
 deploy–verify–break–recover cycle (batch 03).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
