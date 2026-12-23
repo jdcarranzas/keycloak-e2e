@@ -14,7 +14,8 @@ case ${1:-} in
 esac
 shift
 [[ -z ${GITHUB_ACTIONS:-} ]] || { echo "las mediciones no corren en GitHub (R8)"; exit 3; }
-KC_IMAGE=$(sed -nE 's/^keycloak_image *= *"([^"]+)".*/\1/p' ../../platform/terraform/environments/prod.tfvars)
+# KC_IMAGE only for a control with another image (e.g. that of the deliveries).
+KC_IMAGE=${KC_IMAGE:-$(sed -nE 's/^keycloak_image *= *"([^"]+)".*/\1/p' ../../platform/terraform/environments/prod.tfvars)}
 export KC_IMAGE
 # shellcheck disable=SC1091 # functions of the system under test
 . scripts/objetivo.sh

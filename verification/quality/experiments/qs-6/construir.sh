@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 . "$(git rev-parse --show-toplevel)/scripts/versions.sh"   # versions.env (KC-04)
 ensayo=${1:?uso: construir.sh <carpeta del ensayo>}
-parche="$PWD/$ensayo/cambio.patch"
+parche="$(cygpath -m "$PWD" 2>/dev/null || echo "$PWD")/$ensayo/cambio.patch"
 ctx=$(mktemp -d); trap 'rm -rf "$ctx"' EXIT
 mkdir "$ctx/fuentes"
 # Copia solo los archivos que el parche modifica (los nuevos los crea el propio parche)
