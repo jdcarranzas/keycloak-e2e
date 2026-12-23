@@ -81,5 +81,8 @@ for mutation in 's/> (14.4 \* 0.005)/> (144 * 0.005)/' 's/for: 15m/for: 4h/'; do
   ok "negative: promtool tests fail with a broken rule ($mutation)"; negatives=$((negatives + 1))
 done
 
+# 3c. deploy.ps1 with fake docker and terraform: an isolated deployment never names the real one (KC-12).
+$tool keycloak-e2e/tools-pwsh:local pwsh -NoProfile -File platform/tests/deploy_isolation.ps1 && ok "deploy.ps1 isolation"
+
 # --- 4. metrics.extra.json ---------------------------------------------------------------------------------------------
 $tool $py python platform/tests/metrics_extra.py "$negatives" && ok "metrics.extra.json written"

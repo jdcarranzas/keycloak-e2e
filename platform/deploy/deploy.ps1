@@ -22,6 +22,11 @@
     # Despliegue manual de la imagen de un commit (desde la carpeta `platform/`)
     $env:TF_VAR_db_password = "..."; $env:TF_VAR_keycloak_admin_password = "..."
     ./deploy/deploy.ps1 -Environment prod -Image ghcr.io/jdcarranzas/keycloak-e2e:<SHA completo del commit> -StateDir C:\terraform-state\devops-grupo-3
+
+.EXAMPLE
+    # Isolated copy (KC-12): keycloak-verify-prod-*, with its own state, ports and subnets
+    ./deploy/deploy.ps1 -ProjectName keycloak-verify -HttpPort 18081 -StateDir C:\temp\verify `
+        -TerraformVars lb_stats_port=18405, frontend_subnet=172.30.30.0/24, backend_subnet=172.30.31.0/24
 #>
 [CmdletBinding()]
 param(
@@ -37,7 +42,18 @@ param(
     [string] $StateDir = "",
 
     # Segundos para que terminen las peticiones en curso antes de reemplazar una réplica.
-    [int] $DrainSeconds = 5
+    [int] $DrainSeconds = 5,
+
+    # Isolated copy of the environment (KC-12): the resources are named <ProjectName>-<Environment>-*.
+    # Needs -StateDir: with the default state, Terraform would rename (replace) the real environment.
+    [ValidatePattern("^[a-z][a-z0-9-]{2,20}$")]
+    [string] $ProjectName = "keycloak",
+
+    # Host port of the load balancer. 0 = the one in environments/<environment>.tfvars.
+    [int] $HttpPort = 0,
+
+    # Extra Terraform variables, as "name=value".
+    [string[]] $TerraformVars = @()
 )
 
 Set-StrictMode -Version Latest
@@ -48,12 +64,23 @@ $PSNativeCommandUseErrorActionPreference = $false   # se revisa $LASTEXITCODE a 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
+# Before any call to terraform or docker.
+if ($PSBoundParameters.ContainsKey("ProjectName") -and -not $StateDir) {
+    throw "-ProjectName necesita -StateDir: sin un estado propio, Terraform reemplazaría el ambiente real."
+}
+foreach ($var in $TerraformVars) {
+    if ($var -notmatch "^[a-z_]+=") { throw "-TerraformVars espera 'nombre=valor': $var" }
+    if ($var -match "^(project_name|environment|keycloak_image|keycloak_http_port)=") {
+        throw "-TerraformVars no acepta '$($Matches[1])': use el parámetro del script, que también cambia lo que se revisa."
+    }
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $tfDir = Join-Path $repoRoot "terraform"
 $varFile = "environments/$Environment.tfvars"
-$prefix = "keycloak-$Environment"
+$prefix = "$ProjectName-$Environment"
 $lbContainer = "$prefix-lb"
-$httpPort = if ($Environment -eq "prod") { 8081 } else { 8080 }
+if ($HttpPort) { $lbPort = $HttpPort } else { $lbPort = if ($Environment -eq "prod") { 8081 } else { 8080 } }
 
 if (-not $env:TF_VAR_db_password -or -not $env:TF_VAR_keycloak_admin_password) {
     throw "Faltan TF_VAR_db_password y/o TF_VAR_keycloak_admin_password en el entorno."
@@ -66,6 +93,9 @@ if ($IsWindows -and -not $env:TF_VAR_docker_host) { $env:TF_VAR_docker_host = "n
 
 $tfVars = @("-var-file=$varFile")
 if ($Image) { $tfVars += "-var=keycloak_image=$Image" }
+if ($PSBoundParameters.ContainsKey("ProjectName")) { $tfVars += "-var=project_name=$ProjectName" }
+if ($HttpPort) { $tfVars += "-var=keycloak_http_port=$HttpPort" }
+foreach ($var in $TerraformVars) { $tfVars += "-var=$var" }
 
 function Write-Step([string] $msg) {
     Write-Host "`n==> $msg" -ForegroundColor Cyan
@@ -195,7 +225,7 @@ try {
 
     # ------------------------------------------------------------- smoke test
     Write-Step "Smoke test a través del balanceador"
-    $base = "http://127.0.0.1:$httpPort"
+    $base = "http://127.0.0.1:$lbPort"
     $checks = @(
         "$base/realms/master/.well-known/openid-configuration",
         "$base/realms/master/protocol/openid-connect/certs"

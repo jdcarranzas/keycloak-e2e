@@ -16,7 +16,7 @@ export default function () {
       grant_type: "password",
       client_id: "admin-cli",
       username: "admin",
-      password: "admin",
+      password: __ENV.ADMIN_PASSWORD || "admin",
     })
     .json("access_token");
   const params = {

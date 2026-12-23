@@ -35,7 +35,8 @@ for _line in (_root / "versions.env").read_text(encoding="utf-8").splitlines():
 
 sys.stdout.reconfigure(encoding="utf-8")
 app, modo, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
-BASE, USUARIO, ALIAS = "http://localhost:28080", "miembro-00001", "org-001"
+BASE = os.environ.get("URL_SISTEMA", "http://localhost:28080")
+USUARIO, ALIAS = "miembro-00001", "org-001"
 ADMIN = f"{BASE}/admin/realms/team-f"
 MAPPER = "oidc-organization-membership-mapper"
 CAMBIAN_SIEMPRE = {"exp", "iat", "auth_time", "jti", "sid", "at_hash"}
@@ -96,7 +97,12 @@ def objetos():
 
 def contenedores():
     ids = subprocess.run(
-        ["docker", "compose", "ps", "-q", "keycloak"], capture_output=True, text=True, check=True
+        ["docker", "ps", "-q", "--filter", f"name=^{os.environ['PREFIJO']}-keycloak-"]
+        if os.environ.get("PLATAFORMA")
+        else ["docker", "compose", "ps", "-q", "keycloak"],
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.split()
     return subprocess.run(
         ["docker", "inspect", "--format", "{{.Id}} {{.Image}} {{.State.StartedAt}} {{.RestartCount}}", *ids],
@@ -118,7 +124,12 @@ try:
     admin = pedir(
         "POST",
         f"{BASE}/realms/master/protocol/openid-connect/token",
-        form={"grant_type": "password", "client_id": "admin-cli", "username": "admin", "password": "admin"},
+        form={
+            "grant_type": "password",
+            "client_id": "admin-cli",
+            "username": "admin",
+            "password": os.environ.get("ADMIN_PASSWORD", "admin"),
+        },
     )["access_token"]
     antes, objetos_antes, cont_antes = entrar("sq-login"), objetos(), contenedores()
     org = next(o for o in pedir("GET", f"{ADMIN}/organizations?search={ALIAS}&exact=true", token=admin))

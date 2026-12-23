@@ -19,6 +19,7 @@ import base64
 import hashlib
 import html
 import json
+import os
 import re
 import secrets
 import sys
@@ -28,7 +29,7 @@ import urllib.request
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
-BASE = "http://localhost:28080"
+BASE = os.environ.get("URL_SISTEMA", "http://localhost:28080")
 ADMIN = f"{BASE}/admin/realms/team-f"
 sufijo = secrets.token_hex(4)
 out = Path(sys.argv[1])
@@ -37,7 +38,12 @@ out.mkdir(parents=True, exist_ok=True)
 
 def admin_token():
     datos = urllib.parse.urlencode(
-        {"client_id": "admin-cli", "grant_type": "password", "username": "admin", "password": "admin"}
+        {
+            "client_id": "admin-cli",
+            "grant_type": "password",
+            "username": "admin",
+            "password": os.environ.get("ADMIN_PASSWORD", "admin"),
+        }
     ).encode()
     with urllib.request.urlopen(f"{BASE}/realms/master/protocol/openid-connect/token", datos, timeout=10) as r:
         return json.load(r)["access_token"]
