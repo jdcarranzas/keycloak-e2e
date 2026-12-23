@@ -86,6 +86,7 @@ loop.start()
 try:
     time.sleep(10)
     phase["name"] = "bd"
+    time.sleep(1)  # a request in flight when the fault starts belongs to this phase
     docker("stop", "postgres")
     stopped = time.monotonic()
     time.sleep(45)
@@ -96,6 +97,7 @@ try:
     phase["name"] = "entre"
     time.sleep(10)
     phase["name"] = "replica"
+    time.sleep(1)  # a request in flight when the fault starts belongs to this phase
     docker("kill", "keycloak-2")
     time.sleep(15)
     docker("start", "keycloak-2")
