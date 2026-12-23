@@ -13,11 +13,36 @@ Orden: KC-13a ([tanda 02](tanda-02.md)) → KC-16 → KC-18. Lo demás está en 
 **Como** visitante, **quiero** ver qué le pasó al sistema cuando se rompió, **para** creer en los SLOs.
 
 **Criterios de aceptación**
-- [ ] Un comando por escenario (BD, réplica, saturación): estado estable → hipótesis → inyección → mitigación → veredicto.
-- [ ] Exporta a JSON las series de Prometheus (tráfico, 5xx, p95, réplicas arriba, burn rate, alertas) alineadas con los eventos.
-- [ ] Reporta tiempo de detección y de recuperación por escenario.
-- [ ] Los registros de noviembre se conservan como históricos. Traen los eventos, no las métricas: la gráfica de la ficha sale de una
+- [x] Un comando por escenario (BD, réplica, saturación): estado estable → hipótesis → inyección → mitigación → veredicto.
+- [x] Exporta a JSON las series de Prometheus (tráfico, 5xx, p95, réplicas arriba, burn rate, alertas) alineadas con los eventos.
+- [x] Reporta tiempo de detección y de recuperación por escenario.
+- [x] Los registros de noviembre se conservan como históricos. Traen los eventos, no las métricas: la gráfica de la ficha sale de una
       corrida nueva.
+
+### R10 · Los tres escenarios
+
+Registrada el 2026-12-22, **antes** de la primera corrida. **Una corrida por escenario**: muestra qué pasó esa vez, no un tiempo garantizado.
+
+**Entorno.** Copia aislada de `platform/` (`keycloak-verify-prod-*`), con su propio Prometheus en `127.0.0.1:19090`: los mismos intervalos y las mismas
+reglas de alerta, sin Alertmanager. Carga: k6 nominal (5 peticiones/s) y un login por segundo que hace de usuario.
+**Límite conocido:** ese Prometheus tiene minutos de historia, no 30 días. Las ventanas de 1 h y 6 h del burn rate reaccionan antes que en un
+despliegue con historia.
+
+| | BD caída (`database`) | Réplica caída (`replica`) | Saturación (`saturation`) |
+|---|---|---|---|
+| **Estado estable** | 180 s sin alertas ni logins fallidos; si no, INCONCLUSO | Igual | Igual |
+| **Falla** | Se detiene PostgreSQL, 300 s | `docker kill` de la réplica 2, 180 s | Réplicas a 0,15 CPU y k6 sube a 60 peticiones/s, 360 s |
+| **Mitigación** | Se inicia PostgreSQL | Se inicia la réplica | Se quita la carga extra y vuelven a 2 CPU |
+| **Hipótesis** | Los logins fallan. `PostgreSQLCaido` en menos de 2 min y luego `KeycloakDisponibilidadBurnRateAlto` | Ningún login falla. `KeycloakReplicaCaida` en menos de 2 min | Suben el p95 y los errores. Se dispara `KeycloakLatenciaBurnRateAlto` o `BalanceadorBurnRateAlto` |
+| **Recuperado** | 10 logins seguidos con 200 en ≤ 250 ms | Las dos réplicas UP en HAProxy | Igual que la BD |
+
+- **Detección:** de la falla a la primera alerta esperada en estado *firing*. **Recuperación:** de la mitigación al primer momento recuperado.
+- **PASS:** al menos una alerta esperada se dispara durante la falla y el sistema se recupera en los 240 s de observación. En `replica`, además, 0
+  logins fallidos. La duración de la falla es fija: si una alerta no alcanza a dispararse, se dice.
+- Antes de inyectar se comprueba que el objetivo empieza por `keycloak-verify-`. Carga ajena: las mismas reglas de R9.
+
+**Cierre (2026-12-22):** tres PASS, una corrida cada uno. Detección y recuperación: BD 92 s y 7 s; réplica 94 s y 7 s; saturación 190 s y 2 s.
+Resumen y límites en `evidence/gameday/README.md`.
 
 **Depende de:** KC-13a.
 

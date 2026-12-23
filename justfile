@@ -91,3 +91,7 @@ verify-integration *args:
 # Component suites (KC-10) on the sources of the deployed release: SQL, JUnit, mutation, vitest; not part of `check`. Arguments: tiers (default: all).
 verify-component *args:
     bash verification/component/scripts/verify-component.sh {{args}}
+
+# One GameDay scenario (KC-16) on a throwaway deployment, about 13 min; not part of `check`. `just gameday database | replica | saturation`
+gameday scenario:
+    python platform/gameday/drill.py {{scenario}}
