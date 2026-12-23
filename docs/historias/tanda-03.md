@@ -1,6 +1,6 @@
 # Tanda 03 · El ciclo completo: desplegar, verificar, romper, recuperar y mostrar
 
-**Estado:** en curso (2026-12-22), por el camino corto. Avance: [PROGRESO.md](PROGRESO.md).
+**Estado:** cerrada (2026-12-22), por el camino corto. Avance: [PROGRESO.md](PROGRESO.md).
 
 **Objetivo de la tanda:** al cerrarla, el GameDay se repite con un comando y deja sus series, y la ficha del portafolio usa esos datos.
 
@@ -53,11 +53,14 @@ Resumen y límites en `evidence/gameday/README.md`.
 **Como** visitante, **quiero** una ficha con datos reales, **para** entender el proyecto sin abrir el repo.
 
 **Criterios de aceptación**
-- [ ] `metrics.extra.json`: casos y veredictos por nivel, defectos abiertos, políticas, alertas, detección y recuperación.
-- [ ] `graph` con los contenedores y conexiones, **generado desde el plan de Terraform**, no a mano.
-- [ ] Datos de la **onda con *kill* y *recover*** desde KC-16, en inglés, con fecha y condiciones.
-- [ ] Las seis secciones de la ficha: *The hard decision* propuesta, liveness frente a readiness en el balanceador.
-- [ ] La ficha dice que el origen fue en equipo y cuál fue el rol de Juan, sin nombres, y las cifras históricas de las actuales.
+- [x] `metrics.extra.json`: casos y veredictos por nivel, defectos abiertos, políticas, alertas, detección y recuperación.
+- [x] `graph` con los contenedores y conexiones, **generado desde el plan de Terraform**, no a mano.
+- [x] Datos de la **onda con *kill* y *recover*** desde KC-16, en inglés, con fecha y condiciones.
+- [x] Las seis secciones de la ficha: *The hard decision* propuesta, liveness frente a readiness en el balanceador.
+- [x] La ficha dice que el origen fue en equipo y cuál fue el rol de Juan, sin nombres, y las cifras históricas de las actuales.
+
+**Cierre (2026-12-22):** la ficha es `docs/portfolio/keycloak.md`; las series, `evidence/gameday/*.json`. `just regression` escribe `metrics.extra.json`:
+el grafo sale del plan de `prod`, y los casos, veredictos y defectos se leen de `README.md`, que es donde se publican.
 
 **Depende de:** KC-16.
 

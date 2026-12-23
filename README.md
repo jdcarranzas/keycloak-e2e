@@ -110,8 +110,8 @@ custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is done, except for one open box of KC-11: the system and integration
 suites run against that image, the component suite runs on its source release, and the known defects are in one registry. The
 quality scenarios are measured on the Terraform deployment, and the load balancer's health check policy is decided with those figures
-([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). The GameDay runs with
-one command per scenario. Next: the portfolio page data (batch 03).
+([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). Batch 03 is done: the GameDay
+runs with one command per scenario, and the project page is in [`docs/portfolio/keycloak.md`](docs/portfolio/keycloak.md).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
 verification files, by first version of each file. The performance, scalability and security scenarios (QS-1 to QS-3) were done

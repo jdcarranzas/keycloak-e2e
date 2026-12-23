@@ -88,4 +88,4 @@ $tool keycloak-e2e/tools-pwsh:local pwsh -NoProfile -File platform/tests/deploy_
 $tool $py python platform/gameday/drill.py --self-test && ok "GameDay drill self-test"
 
 # --- 4. metrics.extra.json ---------------------------------------------------------------------------------------------
-$tool $py python platform/tests/metrics_extra.py "$negatives" && ok "metrics.extra.json written"
+$tool -m "$work:/w" $py python platform/tests/metrics_extra.py "$negatives" /w/plan-prod.json && ok "metrics.extra.json written"
