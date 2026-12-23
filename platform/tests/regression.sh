@@ -84,5 +84,8 @@ done
 # 3c. deploy.ps1 with fake docker and terraform: an isolated deployment never names the real one (KC-12).
 $tool keycloak-e2e/tools-pwsh:local pwsh -NoProfile -File platform/tests/deploy_isolation.ps1 && ok "deploy.ps1 isolation"
 
+# 3d. The GameDay drill refuses any target that is not keycloak-verify-* (KC-16).
+$tool $py python platform/gameday/drill.py --self-test && ok "GameDay drill self-test"
+
 # --- 4. metrics.extra.json ---------------------------------------------------------------------------------------------
 $tool $py python platform/tests/metrics_extra.py "$negatives" && ok "metrics.extra.json written"
