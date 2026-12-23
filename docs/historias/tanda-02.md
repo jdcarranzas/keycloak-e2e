@@ -54,6 +54,8 @@ KC-13 está ahí, en "Mejoras futuras".
   diagnostica y se reporta. Solo Juan acepta un fallo esperado nuevo.
 - **R8 · Medición de KC-12 (registrada antes de medir).** Escenarios, entorno, umbrales, hipótesis y reglas, en
   [R8](#r8--medición-de-los-escenarios-de-calidad), abajo. No cambian después de ver resultados.
+- **R9 · Corrección del despliegue (registrada antes de medir).** Hipótesis, prueba de las dos políticas y regla para elegir, en
+  [R9](#r9--corrección-del-despliegue), dentro de KC-13a.
 
 ---
 
@@ -255,5 +257,39 @@ Es la parte de KC-13 que la medición señaló primero; el resto pasó a "Mejora
 - [ ] **QS-6, dato como atributo:** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Se prueba igual en `d22c7c58` y en 26.8.4.
 - [ ] La fila D2-H1 de `DEFECTOS.md` dice lo medido en KC-12 al editar.
 - [ ] Regresión: `just verify-system` y una corrida de QS-1.
+
+### R9 · Corrección del despliegue
+
+Registrada el 2026-12-22, **antes** de la primera corrida. QS-4, QS-5 y QS-1 usan los escenarios, umbrales y reglas de R8. Las cifras comparan
+configuraciones en esta máquina; no prometen capacidad.
+
+#### Hipótesis
+
+- **QS-4 antes:** FAIL en al menos una repetición. Es la hipótesis de R8, con las mismas causas candidatas.
+- **QS-4 después:** 0 logins fallidos en 3 de 3 con las dos políticas. Al desplegar, la réplica sale por MAINT y no por su chequeo; lo que
+  decide es que no vuelva antes de poder atender.
+- **BD caída:** ningún login funciona con ninguna política. Con *liveness* siguen respondiendo *discovery* y JWKS, que salen de la caché; con
+  *readiness* HAProxy saca las dos réplicas y todo da 503. Se espera menos fallos con *liveness*.
+- **Réplica arrancando:** 0 fallos con *readiness*; con *liveness* puede haber alguno, si `/health/live` responde antes de que la réplica atienda.
+- **QS-5:** guía FAIL y *mapper* propio PASS, como en compose.
+- **Atributo de 256:** 500 en 26.8.4 y 400 en `d22c7c58`. La validación de longitud está en el código de `d22c7c58` y no en el de 26.8.4.
+
+#### Prueba de las dos políticas
+
+`quality/politica/correr.sh`, una corrida por política, con las correcciones ya puestas y lo único distinto es la ruta del chequeo de HAProxy.
+Un cliente pide cada 500 ms un login, *discovery* y JWKS por el balanceador. Fallo: cualquier respuesta distinta de 200, o ninguna en 10 s.
+- **BD caída:** se detiene PostgreSQL 60 s y se vuelve a iniciar. Se cuentan los fallos de las tres peticiones desde que se detiene hasta 60 s
+  después de iniciarla.
+- **Réplica arrancando:** `docker kill` de la réplica 2, 15 s, y se inicia. Se cuentan los fallos hasta 60 s después de iniciarla.
+
+**Regla para elegir**, en este orden: 0 logins fallidos en QS-4; menos fallos con la BD caída; si empatan (la misma cuenta), *readiness*.
+
+#### Reglas
+
+- QS-4 antes y después: 3 repeticiones, con el mismo comando. **Después** se mide con las dos políticas. Máximo 3 intentos de arreglo; si el
+  último falla, se reporta como FAIL.
+- Se corrige solo lo que señale la evidencia, y KC9-H1 e `init-state down`, que ya la tienen (KC-09 y D4).
+- Carga ajena: se espera 10 minutos y se reintenta hasta 3 veces; después, INCONCLUSO.
+- Máximo 1 hora de medición, además de la regresión. Si no alcanza, se dice qué quedó sin medir.
 
 **Depende de:** KC-12.
