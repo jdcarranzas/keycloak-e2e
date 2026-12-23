@@ -204,3 +204,14 @@ variable "lb_cpus" {
   type        = string
   default     = "0.5"
 }
+
+variable "lb_health_path" {
+  description = "Endpoint de Keycloak que revisa HAProxy para saber si una réplica atiende (ADR-0004)."
+  type        = string
+  default     = "/health/live"
+
+  validation {
+    condition     = contains(["/health/live", "/health/ready"], var.lb_health_path)
+    error_message = "lb_health_path debe ser \"/health/live\" o \"/health/ready\"."
+  }
+}

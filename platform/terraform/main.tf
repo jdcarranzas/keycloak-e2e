@@ -66,11 +66,12 @@ module "loadbalancer" {
   backend_network_name  = module.network.backend_network_name
   backend_servers       = module.keycloak.replica_hosts
 
-  http_port  = var.keycloak_http_port
-  stats_port = var.lb_stats_port
-  memory_mb  = var.lb_memory_mb
-  cpus       = var.lb_cpus
-  labels     = local.common_labels
+  http_port   = var.keycloak_http_port
+  stats_port  = var.lb_stats_port
+  health_path = var.lb_health_path
+  memory_mb   = var.lb_memory_mb
+  cpus        = var.lb_cpus
+  labels      = local.common_labels
 }
 
 # Control para evitar aplicar los tfvars de un ambiente sobre el estado de otro.

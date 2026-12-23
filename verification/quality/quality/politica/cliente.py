@@ -34,7 +34,9 @@ running = True
 
 def ask(kind: str, n: int, name: str) -> None:
     start = time.time()
-    body = urllib.parse.urlencode({**FORM, "username": f"miembro-{n % 1000 + 1:05}"}).encode() if kind == "login" else None
+    body = (
+        urllib.parse.urlencode({**FORM, "username": f"miembro-{n % 1000 + 1:05}"}).encode() if kind == "login" else None
+    )
     try:
         with urllib.request.urlopen(REALM + REQUESTS[kind], body, timeout=TIMEOUT) as response:
             response.read()
@@ -61,6 +63,22 @@ def docker(action: str, container: str) -> None:
     events.append(f"{time.time():.1f} {action} {container}")
 
 
+def health_checks() -> None:
+    """KC9-H1: what the old and the new container health check say of the same replica, with the database down."""
+    ask_ready = (
+        "exec 3<>/dev/tcp/127.0.0.1/9000 && "
+        "printf 'GET /health/ready HTTP/1.1\\r\\nHost: x\\r\\nConnection: close\\r\\n\\r\\n' >&3 && "
+    )
+    old, new = "grep -q '\"UP\"' <&3", 'read -r status <&3 && [[ $status == *" 200 "* ]]'
+    for label, check in (("viejo", old), ("nuevo", new)):
+        code = subprocess.run(["docker", "exec", f"{prefix}-keycloak-1", "bash", "-c", ask_ready + check]).returncode
+        events.append(f"BD caída, health check {label}: exit {code}")
+    shown = subprocess.run(
+        ["docker", "exec", f"{prefix}-keycloak-1", "bash", "-c", ask_ready + "cat <&3"], capture_output=True, text=True
+    )
+    (out / "health-ready-bd-caida.txt").write_text(shown.stdout, encoding="utf-8")
+
+
 threads: list[threading.Thread] = []
 events: list[str] = []
 loop = threading.Thread(target=client)
@@ -69,7 +87,10 @@ try:
     time.sleep(10)
     phase["name"] = "bd"
     docker("stop", "postgres")
-    time.sleep(60)
+    stopped = time.monotonic()
+    time.sleep(45)
+    health_checks()
+    time.sleep(max(0, stopped + 60 - time.monotonic()))
     docker("start", "postgres")
     time.sleep(AFTER)
     phase["name"] = "entre"
@@ -87,7 +108,8 @@ finally:
 
 samples.sort()
 (out / "peticiones.csv").write_text(
-    "epoch,fase,peticion,resultado,duracion_s\n" + "".join(f"{t:.3f},{k},{r},{d:.3f}\n" for t, k, r, d in samples), encoding="utf-8"
+    "epoch,fase,peticion,resultado,duracion_s\n" + "".join(f"{t:.3f},{k},{r},{d:.3f}\n" for t, k, r, d in samples),
+    encoding="utf-8",
 )
 lines = events[:]
 for name in ("antes", "bd", "entre", "replica"):

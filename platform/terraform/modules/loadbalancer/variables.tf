@@ -53,3 +53,8 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "health_path" {
+  description = "Endpoint de Keycloak que revisa HAProxy para saber si una réplica atiende (ADR-0004)."
+  type        = string
+}
