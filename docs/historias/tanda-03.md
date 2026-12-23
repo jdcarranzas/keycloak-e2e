@@ -13,10 +13,10 @@ Orden: KC-13a ([tanda 02](tanda-02.md)) → KC-16 → KC-18. Lo demás está en 
 **Como** visitante, **quiero** ver qué le pasó al sistema cuando se rompió, **para** creer en los SLOs.
 
 **Criterios de aceptación**
-- [ ] Un comando por escenario (BD, réplica, saturación): estado estable → hipótesis → inyección → mitigación → veredicto.
-- [ ] Exporta a JSON las series de Prometheus (tráfico, 5xx, p95, réplicas arriba, burn rate, alertas) alineadas con los eventos.
-- [ ] Reporta tiempo de detección y de recuperación por escenario.
-- [ ] Los registros de noviembre se conservan como históricos. Traen los eventos, no las métricas: la gráfica de la ficha sale de una
+- [x] Un comando por escenario (BD, réplica, saturación): estado estable → hipótesis → inyección → mitigación → veredicto.
+- [x] Exporta a JSON las series de Prometheus (tráfico, 5xx, p95, réplicas arriba, burn rate, alertas) alineadas con los eventos.
+- [x] Reporta tiempo de detección y de recuperación por escenario.
+- [x] Los registros de noviembre se conservan como históricos. Traen los eventos, no las métricas: la gráfica de la ficha sale de una
       corrida nueva.
 
 ### R10 · Los tres escenarios
@@ -40,6 +40,9 @@ despliegue con historia.
 - **PASS:** al menos una alerta esperada se dispara durante la falla y el sistema se recupera en los 240 s de observación. En `replica`, además, 0
   logins fallidos. La duración de la falla es fija: si una alerta no alcanza a dispararse, se dice.
 - Antes de inyectar se comprueba que el objetivo empieza por `keycloak-verify-`. Carga ajena: las mismas reglas de R9.
+
+**Cierre (2026-12-22):** tres PASS, una corrida cada uno. Detección y recuperación: BD 92 s y 7 s; réplica 94 s y 7 s; saturación 190 s y 2 s.
+Resumen y límites en `evidence/gameday/README.md`.
 
 **Depende de:** KC-13a.
 

@@ -22,6 +22,7 @@ flowchart LR
 | `platform/` | Image, Terraform (network, database, Keycloak replicas, load balancer), OPA policies, observability stack, deployment scripts, runbooks, Pre-Mortem and GameDay logs |
 | `verification/` | Test suites at four levels, with their requirements, design notes and evidence summaries |
 | `versions.env` | The single source of versions and digests (ADR-0001); Keycloak `26.8.4` (ADR-0002) |
+| `evidence/` | Time series and summary of the GameDay drills |
 | `scripts/` | `fetch-keycloak.sh` (Keycloak sources on demand), version loaders and repository checks |
 | `docs/` | Provenance of every imported file, user stories, ADRs |
 
@@ -90,6 +91,17 @@ These figures compare configurations on one machine; they do not promise capacit
 on the topology and was measured on the course's compose setup. Details, hypotheses and limits: [KC-12](verification/quality/evidence/KC-12-plataforma.md)
 and [KC-13a](verification/quality/evidence/KC-13a-despliegue.md) (Spanish).
 
+GameDay (KC-16), isolated copy of the platform, **one run per scenario**; `just gameday database | replica | saturation`:
+
+| Fault | Detected in | Recovered in | Logins during the fault |
+|---|---|---|---|
+| Database down, 300 s | 92 s | 7 s | 297 of 301 failed |
+| One replica killed, 180 s | 94 s | 7 s (both replicas back) | 0 of 180 failed |
+| Saturation, 360 s | 190 s | 2 s | 341 of 361 failed |
+
+Detection is the first expected alert; recovery starts at the mitigation. This Prometheus had minutes of history, so burn rate alerts fired sooner
+than they would in a real deployment. Series and limits: [`evidence/gameday/`](evidence/gameday/README.md) (Spanish).
+
 There are **14 known open defects**: 10 in Keycloak and 4 elsewhere (Keycloak's documentation, a test setup and a
 custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 
@@ -98,7 +110,8 @@ custom build). All are in [`docs/DEFECTOS.md`](docs/DEFECTOS.md) (Spanish).
 Batch 01 is done: one repo, one version, one CI that publishes the image. Batch 02 is done, except for one open box of KC-11: the system and integration
 suites run against that image, the component suite runs on its source release, and the known defects are in one registry. The
 quality scenarios are measured on the Terraform deployment, and the load balancer's health check policy is decided with those figures
-([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). Next: a reproducible GameDay and the portfolio page data (batch 03).
+([ADR-0004](docs/adr/0004-liveness-en-el-balanceador.md)). The GameDay runs with
+one command per scenario. Next: the portfolio page data (batch 03).
 
 **My role.** Both projects were team course projects. I wrote most of the work: all of the platform and 311 of the 355
 verification files, by first version of each file. The performance, scalability and security scenarios (QS-1 to QS-3) were done
