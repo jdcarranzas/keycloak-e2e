@@ -1,6 +1,6 @@
 # Tanda 02 · Los cuatro niveles de prueba sobre la imagen que se despliega
 
-**Estado:** en curso (2026-12-22). KC-08, KC-09 y KC-10 cerradas; KC-11 fusionada, con una casilla abierta. Decisiones R1–R8 abajo.
+**Estado:** cerrada (2026-12-22), salvo una casilla de KC-11 que espera una decisión de Juan. La última fue KC-13a. Avance: [PROGRESO.md](PROGRESO.md). Decisiones R1–R9 abajo.
 
 **Objetivo de la tanda:** al cerrarla, las suites de componente, integración, sistema y atributos de calidad corren contra la misma
 imagen que publica el CI; cada diferencia con las cifras de las entregas está explicada; y lo que encontró cada proyecto por separado
@@ -9,7 +9,8 @@ quedó aplicado al otro.
 **Referencia de las entregas (Keycloak `d22c7c58`; no son cifras de esta imagen):** D1 114/114, mutación 61/62 dentro del alcance ·
 D2 71 veredictos, 59 PASS y 12 FAIL por 9 defectos · D3 57 casos, 56 PASS y 1 FAIL · D4 seis escenarios con táctica y regresión.
 
-Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
+Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13a. El camino corto sigue en la [tanda 03](tanda-03.md): KC-16 → KC-18. El resto de
+KC-13 está ahí, en "Mejoras futuras".
 
 ### Lo que dejó la tanda 01 (aplica a toda la tanda)
 
@@ -52,6 +53,8 @@ Orden: KC-08 → KC-09 → KC-10 → KC-11 → KC-12 → KC-13.
   diagnostica y se reporta. Solo Juan acepta un fallo esperado nuevo.
 - **R8 · Medición de KC-12 (registrada antes de medir).** Escenarios, entorno, umbrales, hipótesis y reglas, en
   [R8](#r8--medición-de-los-escenarios-de-calidad), abajo. No cambian después de ver resultados.
+- **R9 · Corrección del despliegue (registrada antes de medir).** Hipótesis, prueba de las dos políticas y regla para elegir, en
+  [R9](#r9--corrección-del-despliegue), dentro de KC-13a.
 
 ---
 
@@ -236,28 +239,56 @@ comparan configuraciones en esta máquina (32 CPU, 43,6 GiB para Docker, Windows
 
 ---
 
-## KC-13 · Lo que un proyecto le enseña al otro
+## KC-13a · Despliegue sin cortes
 
-**Como** operador, **quiero** aplicar a la plataforma los hallazgos de la verificación, **para** que consolidar mejore el sistema.
+**Como** operador, **quiero** desplegar un cambio sin que falle ningún login, **para** no tener que elegir entre actualizar y atender.
+Es la parte de KC-13 que la medición señaló primero; el resto pasó a "Mejoras futuras" (tanda 03).
 
 **Criterios de aceptación**
-- [ ] **Réplica recién creada:** D4 vio un login enviado a una instancia antes de su primer chequeo y lo corrigió con
-      `init-state down`. El HAProxy de la plataforma no lo tiene. Se reproduce con `docker kill` y reinicio, y se corrige si falla.
-- [ ] **Liveness o readiness:** la plataforma usa `/health/live` (si cae la BD, readiness saca las dos réplicas); D4 usa
-      `/health/ready` y el realm. ADR con una sola política, probada con BD caída y con réplica arrancando.
-- [ ] ***Health check* de la réplica (`KC9-H1`):** el *health check* de la plataforma acepta cualquier `"UP"` de `/health/ready` aunque el
-      estado general sea DOWN. Se reproduce, se corrige y se prueba en el despliegue progresivo.
-- [ ] **Fuerza bruta:** la protección queda activa en los realms que crea la plataforma, con su costo escrito (el dueño puede quedar
-      fuera 61 s).
-- [ ] **Un solo SLO:** la plataforma mide 95 % ≤ 250 ms y 99.5 % sin 5xx en el servidor; D4, p95 < 250 ms y errores < 0.1 % en el
-      cliente. Un documento define ambos y cuándo se usa cada uno.
-- [ ] **Ventanas del burn rate lento:** con degradación constante la ventana 1x se dispara siempre que la 3x, así que romper solo el
-      umbral 3x no se nota en las pruebas (KC-06). Agregar un perfil que cambie en el tiempo para cubrir cada ventana por separado.
-- [ ] **QS-4 en `platform/` (viene de KC-12):** se mide con `deploy.ps1` antes y después de corregir el despliegue, con el escenario, el umbral
-      y las reglas de R8. El intento del 2026-12-22 es INCONCLUSO: GHCR respondió `unauthorized`.
-- [ ] **QS-5 en `platform/` (viene de KC-12):** vía de la guía y *mapper* propio, con las medidas de R8.
-- [ ] **QS-6, dato como atributo (viene de KC-12):** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Está sin diagnosticar:
-      no se cuenta como defecto ni como fallo esperado hasta saber la causa.
-- [ ] Cada corrección trae la misma prueba antes y después, y la regresión de los demás escenarios.
+- [x] **QS-4 en `platform/`** con `deploy.ps1`, antes y después de corregir el despliegue, con el escenario, el umbral y las reglas de R8. El
+      intento del 2026-12-22 fue INCONCLUSO: GHCR respondió `unauthorized`.
+- [x] ***Health check* de la réplica (`KC9-H1`):** acepta cualquier `"UP"` de `/health/ready` aunque el estado general sea DOWN. Se corrige y
+      se prueba en el despliegue progresivo.
+- [x] **Réplica recién creada:** D4 vio un login enviado a una instancia antes de su primer chequeo y lo corrigió con `init-state down`; el
+      HAProxy de la plataforma no lo tiene. Se prueba con `docker kill` y reinicio.
+- [x] **Liveness o readiness:** ADR con una sola política, probada con la BD caída y con una réplica arrancando.
+- [x] **QS-5 en `platform/`:** vía de la guía y *mapper* propio, con las medidas de R8.
+- [x] **QS-6, dato como atributo:** 256 caracteres dieron 500 en 26.8.4 y la entrega reportó 4 de 4. Se prueba igual en `d22c7c58` y en 26.8.4.
+- [x] La fila D2-H1 de `DEFECTOS.md` dice lo medido en KC-12 al editar.
+- [x] Regresión: `just verify-system` y una corrida de QS-1.
+
+### R9 · Corrección del despliegue
+
+Registrada el 2026-12-22, **antes** de la primera corrida. QS-4, QS-5 y QS-1 usan los escenarios, umbrales y reglas de R8. Las cifras comparan
+configuraciones en esta máquina; no prometen capacidad.
+
+#### Hipótesis
+
+- **QS-4 antes:** FAIL en al menos una repetición. Es la hipótesis de R8, con las mismas causas candidatas.
+- **QS-4 después:** 0 logins fallidos en 3 de 3 con las dos políticas. Al desplegar, la réplica sale por MAINT y no por su chequeo; lo que
+  decide es que no vuelva antes de poder atender.
+- **BD caída:** ningún login funciona con ninguna política. Con *liveness* siguen respondiendo *discovery* y JWKS, que salen de la caché; con
+  *readiness* HAProxy saca las dos réplicas y todo da 503. Se espera menos fallos con *liveness*.
+- **Réplica arrancando:** 0 fallos con *readiness*; con *liveness* puede haber alguno, si `/health/live` responde antes de que la réplica atienda.
+- **QS-5:** guía FAIL y *mapper* propio PASS, como en compose.
+- **Atributo de 256:** 500 en 26.8.4 y 400 en `d22c7c58`. La validación de longitud está en el código de `d22c7c58` y no en el de 26.8.4.
+
+#### Prueba de las dos políticas
+
+`quality/politica/correr.sh`, una corrida por política, con las correcciones ya puestas y lo único distinto es la ruta del chequeo de HAProxy.
+Un cliente pide cada 500 ms un login, *discovery* y JWKS por el balanceador. Fallo: cualquier respuesta distinta de 200, o ninguna en 10 s.
+- **BD caída:** se detiene PostgreSQL 60 s y se vuelve a iniciar. Se cuentan los fallos de las tres peticiones desde que se detiene hasta 60 s
+  después de iniciarla.
+- **Réplica arrancando:** `docker kill` de la réplica 2, 15 s, y se inicia. Se cuentan los fallos hasta 60 s después de iniciarla.
+
+**Regla para elegir**, en este orden: 0 logins fallidos en QS-4; menos fallos con la BD caída; si empatan (la misma cuenta), *readiness*.
+
+#### Reglas
+
+- QS-4 antes y después: 3 repeticiones, con el mismo comando. **Después** se mide con las dos políticas. Máximo 3 intentos de arreglo; si el
+  último falla, se reporta como FAIL.
+- Se corrige solo lo que señale la evidencia, y KC9-H1 e `init-state down`, que ya la tienen (KC-09 y D4).
+- Carga ajena: se espera 10 minutos y se reintenta hasta 3 veces; después, INCONCLUSO.
+- Máximo 1 hora de medición, además de la regresión. Si no alcanza, se dice qué quedó sin medir.
 
 **Depende de:** KC-12.

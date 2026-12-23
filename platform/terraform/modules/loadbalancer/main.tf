@@ -23,7 +23,8 @@ resource "docker_container" "haproxy" {
   upload {
     file = "/usr/local/etc/haproxy/haproxy.cfg"
     content = templatefile("${path.module}/haproxy.cfg.tftpl", {
-      servers = var.backend_servers
+      servers     = var.backend_servers
+      health_path = var.health_path
     })
   }
 

@@ -18,11 +18,12 @@
 
 locals {
   # La imagen de Keycloak no trae curl: se usa /dev/tcp de bash contra /health/ready.
+  # Se exige el código 200: el cuerpo trae un "UP" por cada chequeo aunque el estado general sea DOWN (503) (KC9-H1).
   # (En los heredoc de HCL las barras invertidas llegan tal cual a printf.)
   healthcheck_script = trimspace(<<-EOT
     exec 3<>/dev/tcp/127.0.0.1/9000 &&
     printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
-    grep -q '"UP"' <&3
+    read -r status <&3 && [[ $status == *" 200 "* ]]
   EOT
   )
 
@@ -126,7 +127,7 @@ resource "docker_container" "keycloak" {
     start_period = "1m0s" # formato que devuelve Docker; "60s" genera diferencias
   }
 
-  # El apply de cada réplica termina cuando responde "UP" en /health/ready.
+  # El apply de cada réplica termina cuando responde 200 en /health/ready.
   wait         = true
   wait_timeout = 240
 
